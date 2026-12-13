@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Raycaster, OrthographicCamera } from 'three'
 import { buildModel } from '../src/render/models.js'
-import { size, valid, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
+import { size, valid, fitRotation, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
 import { fresh, dig } from '../src/excavation.js'
 import { frameBuilder } from '../src/camera.js'
 import { pair, stickVector, twist } from '../src/touch.js'
@@ -310,4 +310,56 @@ test('extractor hood needs wall support and may sit above compatible worktops', 
   l.items = [hood, range]
   removeUnsupportedMounts(l)
   assert.deepEqual(l.items, [range])
+})
+
+test('rotation automatically adjusts a ventilator against the excavation boundary', () => {
+  const l = fresh()
+  dig(l, -6, -5, 6, 5)
+  const vent = { k: 'Ventilator', x: 5.5, z: 0, r: 1, on: true, c: '#667788' }
+  l.items.push(vent)
+  assert(valid(l, vent))
+  assert(!valid(l, { ...vent, r: 2 }, vent))
+  const next = fitRotation(l, vent)
+  assert(next)
+  assert.equal(next.r, 2)
+  near(next.x, 5.26)
+  near(next.z, 0)
+  assert(valid(l, next, vent))
+  assert.equal(next.c, vent.c)
+  assert.equal(next.on, vent.on)
+  assert.equal(vent.r, 1)
+})
+test('rotation keeps its center in open space and uses nearest legal corner clearance', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  const sofa = { k: 'Sofa', x: 0, z: 0, r: 0 }
+  l.items.push(sofa)
+  assert.deepEqual(fitRotation(l, sofa), { ...sofa, r: 1 })
+  const wall = { k: 'Wall', x: 0.5, z: 0.75, r: 0 }
+  l.items.push(wall)
+  assert(valid(l, sofa))
+  assert(!valid(l, { ...sofa, r: 1 }, sofa))
+  const next = fitRotation(l, sofa)
+  assert(next)
+  assert(valid(l, next, sofa))
+  assert(next.z < wall.z)
+  assert(Math.hypot(next.x - sofa.x, next.z - sofa.z) <= 1)
+})
+test('rotation cannot jump through a wall to another room or leave an unsupported mount', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  const cabinet = { k: 'Kitchen Cupboard', x: -0.5, z: 0, r: 1 }
+  l.items.push(cabinet)
+  for (const z of [-1.5, -0.5, 0.5, 1.5]) {
+    l.items.push({ k: 'Wall', x: 0, z, r: 1 }, { k: 'Wall', x: -1, z, r: 1 })
+  }
+  assert(valid(l, cabinet))
+  const before = structuredClone(l.items)
+  assert.equal(fitRotation(l, cabinet), null)
+  assert.deepEqual(l.items, before)
+  l.items = [{ k: 'Wall', x: 0.5, z: -2, r: 0 }]
+  const mount = { k: 'Wall Cupboard', x: 0.5, z: -1.75, r: 0 }
+  l.items.push(mount)
+  assert(valid(l, mount))
+  assert.equal(fitRotation(l, mount), null)
 })
