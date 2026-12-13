@@ -18,7 +18,7 @@ import {
   trim,
   concrete,
 } from './primitives.js'
-export function buildModel(o, thumb = false, flowState, rotors = []) {
+export function buildModel(o, thumb = false, flowState, rotors = [], joins = {}) {
   const state = flowState?.status.get(o)
   let on = state ? state === 'Online' : o.on !== false
   let { k, x = 0, z = 0, r = 0, c } = o,
@@ -364,6 +364,16 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     }
     if (!upper && !tall) b('#d1cbb8', 0, 0.94, 0, 1, 0.06, d)
     if (!upper) b(steel, 0, 0.045, 0, 0.96, 0.09, d - 0.06)
+    if (!upper && !tall) {
+      // Bridge only the small body/plinth setbacks; the top already spans the footprint.
+      for (const side of [-1, 1]) {
+        if (!joins[side < 0 ? 'left' : 'right']) continue
+        b(face, side * 0.495, 0.50, -0.02, 0.01, 0.82, d - 0.04)
+        b(steel, side * 0.49, 0.045, 0, 0.02, 0.09, d - 0.06)
+      }
+      if (joins.back) b(face, 0, 0.50, -d / 2 + 0.005, 0.98, 0.82, 0.01)
+      if (joins.front) b(face, 0, 0.50, d / 2 - 0.01, 0.98, 0.82, 0.02)
+    }
     if (corner) {
       b(face, 0.465, 0.47, 0, 0.035, 0.78, 0.94)
       b(gold, 0.487, 0.73, 0.28, 0.018, 0.10, 0.035)
@@ -375,6 +385,14 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     b('#d5a46d', 0, 1.09, 0, 1, 0.08, 1)
     for (const x of [-0.33, 0, 0.33]) b(c || oak, x, 0.52, 0.23, 0.29, 0.80, 0.04)
     b(steel, 0, 0.15, 0.40, 0.96, 0.05, 0.07)
+    for (const side of [-1, 1]) {
+      if (!joins[side < 0 ? 'left' : 'right']) continue
+      b(c || wood, side * 0.49, 0.53, -0.13, 0.02, 1.06, 0.70)
+      b(steel, side * 0.49, 0.15, 0.40, 0.02, 0.05, 0.07)
+    }
+    // A perpendicular neighbour automatically closes the exposed return.
+    if (joins.front) b(c || wood, 0, 0.53, 0.36, 0.96, 1.06, 0.28)
+    if (joins.back) b(c || wood, 0, 0.53, -0.49, 0.96, 1.06, 0.02)
     if (corner) {
       b(c || wood, 0.30, 0.53, 0.12, 0.36, 1.06, 0.72)
       b(steel, 0.40, 0.15, 0, 0.07, 0.05, 0.96)
