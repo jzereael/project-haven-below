@@ -43,6 +43,7 @@ export function overlap(a, b, pad = 0) {
 function counterFamily(o) {
   if (['Kitchen Cupboard', 'Corner Cupboard', 'Kitchen Range', 'Microwave Counter', 'Dishwasher', 'Kitchen Island', 'Breakfast Counter'].includes(o.k)) return 'kitchen'
   if (['Bar Counter', 'Corner Bar'].includes(o.k)) return 'bar'
+  if (['Sectional Seat', 'Sectional Corner', 'Sectional Chaise'].includes(o.k)) return 'sectional'
   return null
 }
 const joinEpsilon = 0.001
