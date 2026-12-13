@@ -101,6 +101,8 @@ import {
   size,
   overlap,
   valid as fits,
+  fitRotation,
+  lightClearance,
   wallMounted,
   snapMounted,
   snapCounter,
@@ -2141,11 +2143,13 @@ function remove(o) {
 }
 function rotate() {
   if (sel && !edge(sel) && sel.k != 'Spawn' && !moving) {
-    let a = { ...sel, r: (sel.r + 1) % 4 }
-    if (!fits(L, a, sel)) return say('Make a little more space')
+    const next = fitRotation(L, sel)
+    if (!next) return say(wallMounted(sel) ? 'Needs a clear supporting wall' : 'Rotation blocked · Try Move')
     record()
-    sel.r = a.r
+    const adjusted = next.x !== sel.x || next.z !== sel.z
+    Object.assign(sel, next)
     refresh()
+    if (adjusted) say('Rotated · Adjusted to fit')
   } else rot = (rot + 1) % 4
 }
 function point(e) {
@@ -2200,17 +2204,7 @@ function place(p) {
       if (!item) return say('Choose a clear solid wall wide enough for this item')
     }
     item = snapCounter(L, item, p, moving)
-    if (['Ceiling', 'Strip', 'Neon', 'Pendant'].includes(item.k)) {
-      if (
-        L.items.some(
-          (o) =>
-            ['Ceiling', 'Strip', 'Neon', 'Pendant'].includes(o.k) &&
-            Math.hypot(o.x - item.x, o.z - item.z) < 0.45 &&
-            o !== moving,
-        )
-      )
-        return say('A light is already here')
-    }
+    if (!lightClearance(L, item, moving)) return say('A light is already here')
     if (!valid(item)) return say('Choose clear, excavated floor space')
     record()
     if (moving) {

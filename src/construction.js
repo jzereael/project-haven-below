@@ -149,6 +149,13 @@ export function snapMounted(L, o, p, hint = null, moving = null) {
 export function removeUnsupportedMounts(L) {
   L.items = L.items.filter((o) => supportedMount(L, o))
 }
+const overheadLights = new Set(['Ceiling', 'Strip', 'Neon', 'Pendant'])
+export function lightClearance(L, o, moving = null) {
+  return !overheadLights.has(o.k) || !L.items.some(
+    (other) => other !== moving && other !== o && overheadLights.has(other.k) &&
+      Math.hypot(other.x - o.x, other.z - o.z) < 0.45,
+  )
+}
 export function valid(L, o, moving = null) {
   let [w, d] = size(o),
     { half, end } = bounds(L)
@@ -161,6 +168,7 @@ export function valid(L, o, moving = null) {
   return (
     clear &&
     supportedMount(L, o) &&
+    lightClearance(L, o, moving) &&
     Math.abs(o.x) + w / 2 <= half + 0.1 &&
     o.z + d / 2 <= end + 0.1 &&
     o.z - d / 2 >= -5.1 &&
@@ -170,6 +178,76 @@ export function valid(L, o, moving = null) {
         !canStack(b, o) && !canStack(o, b) && overlap(o, b)))
   )
 }
+// Rotation is an atomic edit, not a physics sweep. Prefer the original pivot;
+// if blocked, search nearby contact positions without crossing structural walls.
+const rotationReach = 1
+const rotationTolerance = 0.000001
+function crossesStructure(from, to, wall) {
+  if (!edge(wall)) return false
+  const normal = wall.r % 2 ? 'x' : 'z',
+    along = normal === 'x' ? 'z' : 'x',
+    a = from[normal] - wall[normal],
+    b = to[normal] - wall[normal]
+  if (a * b >= 0) return false
+  const at = from[along] + (to[along] - from[along]) * a / (a - b)
+  return Math.abs(at - wall[along]) <= (wall.wide ? 1 : 0.5) + rotationTolerance
+}
+
+export function fitRotation(L, item) {
+  if (!item || edge(item) || item.k === 'Spawn') return null
+  const rotated = { ...item, r: ((item.r || 0) + 1) % 4 }
+  if (valid(L, rotated, item)) return rotated
+  const [w, d] = size(rotated),
+    [oldW, oldD] = size(item)
+  // Include exact contact positions, not just quarter-metre nudges: narrow
+  // corners, excavation edges and mixed-width modular pieces need sub-grid fits.
+  const xs = new Set([item.x]), zs = new Set([item.z])
+  const add = (set, value, origin) => {
+    if (Math.abs(value - origin) <= rotationReach + rotationTolerance)
+      set.add(Math.round(value * 1000000) / 1000000)
+  }
+  for (let i = -8; i <= 8; i++) {
+    add(xs, item.x + i / 8, item.x)
+    add(zs, item.z + i / 8, item.z)
+  }
+  for (const [origin, span, set] of [[item.x, w, xs], [item.z, d, zs]]) {
+    for (let line = Math.floor(origin - rotationReach - span / 2); line <= Math.ceil(origin + rotationReach + span / 2); line++) {
+      add(set, line - span / 2, origin)
+      add(set, line + span / 2, origin)
+    }
+  }
+  const nearby = L.items.filter((o) => {
+    if (o === item || !dims[o.k]) return false
+    const [bw, bd] = size(o)
+    return Math.abs(o.x - item.x) <= rotationReach + (Math.max(w, oldW) + bw) / 2 &&
+      Math.abs(o.z - item.z) <= rotationReach + (Math.max(d, oldD) + bd) / 2
+  })
+  for (const o of nearby) {
+    const [bw, bd] = size(o)
+    add(xs, o.x - (w + bw) / 2, item.x)
+    add(xs, o.x + (w + bw) / 2, item.x)
+    add(zs, o.z - (d + bd) / 2, item.z)
+    add(zs, o.z + (d + bd) / 2, item.z)
+    if (wallMounted(item) && o.k === 'Wall') {
+      const [, normal, sign] = mountAxes(rotated.r)
+      add(normal === 'x' ? xs : zs, o[normal] + sign * mountOffset, item[normal])
+    }
+  }
+  const candidates = []
+  for (const x of xs) for (const z of zs) {
+    const distance = Math.hypot(x - item.x, z - item.z)
+    if (distance <= rotationReach + rotationTolerance)
+      candidates.push({ x, z, distance })
+  }
+  candidates.sort((a, b) => a.distance - b.distance || a.x - b.x || a.z - b.z)
+  for (const { x, z } of candidates) {
+    const next = { ...rotated, x, z }
+    if (!nearby.some((o) => crossesStructure(item, next, o)) && valid(L, next, item))
+      return next
+  }
+  return null
+}
+
 export function canWalk(L, x, z, { project, level = 0, flight = null, surface = false }) {
   if (surface) {
     if (Math.abs(x) > 5.74 || Math.abs(z) > 4.72) return false
