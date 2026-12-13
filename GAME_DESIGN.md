@@ -1,0 +1,39 @@
+# Implemented game design
+
+## Build a shelter
+
+Haven Below is a browser sandbox. A new project opens on undug B1 with a landing, a surface entrance and two gold markers at its threshold. Drag to excavate a rectangle or use **Dig all**. **Room** lays the chosen floor finish, perimeter sections and a doorway. Tapping a single room cell expands the plan to a 4 × 3 footprint. **Wall** draws individual sections or a run. **Floor** changes the finish on excavated ground. **Spawn** sets the starting position for exploration.
+
+A basement begins at 12 × 10 metres. Five expansions can increase it to 32 × 30. Excavate 12 m² on the deepest floor to unlock the next one. Play can reach B100. Returning via the level picker preserves each floor. The surface has one main entrance, customizable as Bunker, Hillside or Manhole, a selectable finish and an inner door. The emergency hatch allows exit from below.
+
+## Edges and objects
+
+Walls support plaster, concrete and reinforced construction. Openings fit on existing wall sections. A single spans one metre and a double door or wide window spans two. The second segment must be a wall along the same axis. A crossing corner or another opening can block a wide edit. Narrowing restores a wall. Door frames use wood or reinforced steel. Windows offer clear and reinforced glazing. A closed door blocks movement. Windows remain solid.
+
+The furniture catalog includes beds, seating, cabinetry, kitchen appliances, a desk, bunks, a wardrobe, bath fixtures, a piano and an aquarium. Decor includes plants, rugs and bookshelves. Lights include floor, ceiling, strip, hanging and decorative fixtures. Select an item to move, rotate, recolor, switch or remove it where those operations apply. Quarter-metre placement, footprint rotation, overlap, excavated coverage and the entrance path constrain placement. Decorative and overhead items have different collision rules. Undo and redo retain a bounded history for the active session.
+
+## Services
+
+Live simulation advances in one-second increments. The panel reports rates per ten seconds. New floors connect to shared services. Individual conduit, pipe and duct links can be disconnected. The player can prioritize water, air or lights when demand exceeds production.
+
+| System | Implemented behavior |
+| --- | --- |
+| Electricity | Solar and wind output varies with weather. Geothermal produces 8 and the fictional core produces 16. Each battery buffers 12. Switched-off devices stop drawing. |
+| Water | A powered pump supplies 6 water for 2 power. A cistern stores 18. A recycler recovers previous use and a purifier returns treated water to the network. |
+| Air | A ventilator covers 120 m² across connected space. A scrubber needs circulation. Full coverage targets 80% quality, rising to 100% with filtration. Disconnected dug space trends toward 30%. |
+| Food | Hydroponics needs 3 power and 2 water for 4 greens. Orchard needs 4 power and 3 water for 3 fruit. Full ventilation with at least 80% quality adds a rounded-up 25% floor bonus. A pantry holds 20 portions. |
+| Entry | An intercom enables a chime and a visitor simulation. A powered console records the last five arrivals and exits. |
+
+These are fictional balancing values. Shortages can interrupt production and recovering supplies can restart it. A two-rack farm with one orchard needs 7 water, so one pump cannot sustain it indefinitely. The test shelter has two pumps.
+
+## Controls and persistence
+
+| Activity | Desktop | Touch |
+| --- | --- | --- |
+| Build | Choose a tool, then click or drag. R rotates an object. | Tap the catalog, then tap or drag the terrain. Use Rotate where offered. |
+| Camera | Wheel zooms, right-drag pans, Q and E turn. View controls center, cut walls and toggle grid or overhead view. | Pinch zooms, two fingers pan and twist rotates. View opens camera controls. |
+| Explore | WASD walks, Shift runs, mouse looks, Space jumps, E interacts, B returns. | Left stick walks, swipe looks. Jump, Interact and Build are onscreen. |
+| Navigation | Use stairs or operate the lift. Approach the entry or exit and interact. | Use the same world paths and Interact. |
+| Menu | Escape pauses. Ctrl or Command with S opens Save Game. H hides the HUD. | Use the menu icon or Pause. |
+
+Autosave records the current project. Manual saves are separate snapshots. **Load Game** opens a manual snapshot as a new working copy. Existing slots can be named, selected and deleted. Settings include movement speed, look sensitivity, ambience and mute. All persistence stays in the browser.

@@ -36,6 +36,20 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Get the preserved version 8 distribution
+        if: startsWith(steps.release.outputs.version, '0.8.0-migration.')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: df7832d4bea90d7df1de5c27122a4958f523af11
+          path: original-v8
+          persist-credentials: false
+          sparse-checkout: dist
+      - name: Compare WebGL pixels and control layout with the original
+        if: startsWith(steps.release.outputs.version, '0.8.0-migration.')
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/compare.js original-v8/dist | tee test-results/render-parity.ndjson
       - name: Keep report, gameplay captures and failure traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
