@@ -26,7 +26,7 @@ The original source generates the entire model library, terrain, entrance, mater
 - Colors, doors, glazing, equipment switches and power state must affect both the world and inspection. Do not encode gameplay by color alone. Keep the text readouts.
 - The catalog uses the same mesh builder with thumbnail mode, a 192 × 154 studio and an orthographic lens. Thumbnails omit dynamic point lights. The world keeps the nearest eight item lights visible.
 
-The Gaming Rig uses a 1.8 × 0.9 m desk footprint with dual displays, a tower, keyboard and mouse; the 85-inch TV uses a 2 × 0.55 m media cabinet footprint with a 1.882 × 1.059 m screen. Both share the procedural model and thumbnail pipeline. Recoloring changes furniture finishes, not the screen content. Screens and RGB details respond to power.
+Both gaming rigs use a 1.8 × 0.9 m desk, shared RGB tower and peripherals. The curved variant uses a 50-inch 32:9 faceted 1500R display. The 65-inch television uses a 1.6 × 0.55 m console; the 85-inch version mounts to contiguous solid walls. Kitchen base, corner and bar modules use 1 m widths for edge-to-edge layouts. Upper cupboards snap to walls and can overlap compatible low furniture. Steel bunks preserve the timber variant. Recoloring changes finishes, not screen content. Screens and RGB details respond to power.
 
 ## Interface and visual review
 
