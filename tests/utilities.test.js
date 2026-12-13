@@ -203,3 +203,24 @@ test('the baseline farm sheds excess demand when its cistern is exhausted and re
   assert.equal(restored.status.get(orchard), 'Online')
   assert.equal(shelter.network.tank, 0.5)
 })
+
+test('gaming rig and television draw power, switch off and recover across floors', () => {
+  const rig = device('Gaming Rig'),
+    tv = device('85-inch TV'),
+    source = device('Geothermal')
+  const p = { levels: [{ conduit: true, items: [source] }, { conduit: true, items: [rig, tv] }] }
+  assert.equal(simulate(p).draw, 3)
+  assert.equal(simulate(p).status.get(rig), 'Online')
+  assert.equal(simulate(p).status.get(tv), 'Online')
+  source.on = false
+  assert.equal(simulate(p).status.get(rig), 'Needs power')
+  assert.equal(simulate(p).status.get(tv), 'Needs power')
+  source.on = true
+  rig.on = false
+  assert.equal(simulate(p).draw, 1)
+  assert.equal(simulate(p).status.get(rig), 'Off')
+  p.levels[1].conduit = false
+  assert.equal(simulate(p).status.get(tv), 'Install power conduit')
+  p.levels[1].conduit = true
+  assert.equal(simulate(JSON.parse(JSON.stringify(p))).draw, 1)
+})
