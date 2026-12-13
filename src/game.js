@@ -1899,6 +1899,7 @@ function ui() {
 
   if (tool === 'Dig' && count(L)) $('#hint').textContent = 'Drag to dig · ' + count(L) + ' m² excavated'
   if (cat === 'Systems') $('#hint').textContent = tool + ' · Click to place · R to rotate'
+  if (!sel && wallMounted({ k: tool })) $('#hint').textContent = 'Click a solid wall to mount · Snaps automatically'
   if (!surface && !count(L) && tool !== 'Dig')
     $('#hint').textContent = 'Choose Build → Dig to clear space first'
   if (sel && !moving && flowState.status.has(sel))
