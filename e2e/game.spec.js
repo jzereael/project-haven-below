@@ -129,3 +129,21 @@ test('a malformed save is reported and left untouched', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Could not save')
   expect(await page.evaluate(() => localStorage.getItem('haven'))).toBe('{broken')
 })
+
+test('gaming rig and 85-inch TV can be placed from the furniture catalogue and restored', async ({ page }, info) => {
+  await start(page)
+  await choose(page, 'Dig entire floor', 'Furnish', 'Next furniture page', 'Next furniture page')
+  const { width, height } = page.viewportSize()
+  for (const name of ['Gaming Rig', '85-inch TV']) {
+    await choose(page, name)
+    const img = button(page, name).locator('img')
+    expect(await img.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
+    await page.mouse.click(width / 2, height / 2)
+    expect((await current(page)).levels[0].items.at(-1).k).toBe(name)
+    await checkScene(page, info, name)
+    if (name === 'Gaming Rig') await choose(page, 'Undo', 'Furnish', 'Next furniture page', 'Next furniture page')
+  }
+  await page.reload()
+  await choose(page, 'Continue')
+  expect((await current(page)).levels[0].items.at(-1).k).toBe('85-inch TV')
+})
