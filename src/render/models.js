@@ -64,6 +64,10 @@ export function buildModel(o, thumb = false, flowState, rotors = [], joins = {},
       const depth = layerDepth(o), moulding = span(depth, layerDepth)
       for (const y of [0.07, 2.73])
         b(slab ? face : wood, moulding.center, y, 0, moulding.length, 0.14, depth)
+      for (const y of [0.07, 2.73]) {
+        for (const patch of moulding.patches || [])
+          b(slab ? face : wood, patch.center, y, patch.offset, patch.length, 0.14, patch.depth)
+      }
       if (slab) {
         for (const y of [0.92, 1.87]) b('#77807c', 0, y, 0, w, 0.018, 0.144)
         for (const x of [-0.34, 0.34]) for (const y of [0.24, 2.54]) b('#68726f', x, y, 0, 0.035, 0.035, 0.15)
