@@ -130,20 +130,26 @@ test('a malformed save is reported and left untouched', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('haven'))).toBe('{broken')
 })
 
-test('gaming rig and 85-inch TV can be placed from the furniture catalogue and restored', async ({ page }, info) => {
+test('new furniture thumbnails, placement and saved items work in production', async ({ page }, info) => {
   await start(page)
   await choose(page, 'Dig entire floor', 'Furnish', 'Next furniture page', 'Next furniture page')
   const { width, height } = page.viewportSize()
-  for (const name of ['Gaming Rig', '85-inch TV']) {
+  const names = ['Gaming Rig', 'Curved Gaming Rig', '65-inch TV', 'Steel Bunks', 'Kitchen Cupboard',
+    'Corner Cupboard', 'Tall Cupboard', 'Bar Counter', 'Corner Bar', 'Bar Stool', 'Back Bar']
+  for (const name of names) {
+    // Find the catalogue page containing this asset, starting from page one.
+    await choose(page, 'Furnish')
+    for (let i = 0; i < 4 && !(await button(page, name).count()); i++)
+      await choose(page, 'Next furniture page')
     await choose(page, name)
     const img = button(page, name).locator('img')
     expect(await img.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
     await page.mouse.click(width / 2, height / 2)
     expect((await current(page)).levels[0].items.at(-1).k).toBe(name)
-    await checkScene(page, info, name)
-    if (name === 'Gaming Rig') await choose(page, 'Undo', 'Furnish', 'Next furniture page', 'Next furniture page')
+    if (name === 'Curved Gaming Rig' || name === 'Back Bar') await checkScene(page, info, name)
+    if (name !== 'Back Bar') await choose(page, 'Undo')
   }
   await page.reload()
   await choose(page, 'Continue')
-  expect((await current(page)).levels[0].items.at(-1).k).toBe('85-inch TV')
+  expect((await current(page)).levels[0].items.at(-1).k).toBe('Back Bar')
 })
