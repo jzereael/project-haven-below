@@ -72,19 +72,25 @@ test('original save loads into real 3D, plays in first person and restores indep
   await button(page, 'Explore').press('Enter')
   await expect(page.locator('#back')).toBeVisible()
   expect((await current(page)).view.walking).toBe(true)
-  // Chromium can report a synthetic delta while engaging pointer lock. Turn
-  // through the public drag handler to face the lounge from the saved spawn.
-  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
-  const facing = (await current(page)).view
-  const radiansPerPixel = (await readDB(page)).sense * 0.0012
-  await page.locator('canvas').dispatchEvent('pointermove', {
-    pointerType: 'mouse',
-    buttons: 1,
-    movementX: Math.round((facing.yaw - (Math.PI + 0.92)) / radiansPerPixel),
-    movementY: Math.round((facing.pitch + 0.27) / radiansPerPixel),
-  })
+  // Pointer lock can deliver a late synthetic movement delta in headless Chromium.
+  // Aim using the public input handler and wait for the actual interaction prompt,
+  // rather than assuming one frame is sufficient after acquiring pointer lock.
+  const aimAtTable = async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+    const facing = (await current(page)).view
+    const radiansPerPixel = (await readDB(page)).sense * 0.0012
+    await page.locator('canvas').dispatchEvent('pointermove', {
+      pointerType: 'mouse',
+      buttons: 1,
+      movementX: Math.round((facing.yaw - (Math.PI + 0.92)) / radiansPerPixel),
+      movementY: Math.round((facing.pitch + 0.27) / radiansPerPixel),
+    })
+    await expect(page.locator('#prompt')).toContainText('Inspect Table', { timeout: 1200 })
+  }
+  await expect(aimAtTable).toPass({ timeout: 12000 })
   await checkScene(page, info, 'first-person')
   await capture(page, info, 'haven-explore')
+  await expect(aimAtTable).toPass({ timeout: 12000 })
   await page.keyboard.press('e')
   await expect(page.locator('#toast')).toContainText('Dining table for four')
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
@@ -185,4 +191,24 @@ test('nearby cupboard placement snaps to the existing counter and survives reloa
   await page.reload()
   await choose(page, 'Continue')
   expect((await current(page)).levels[0].items).toEqual(items)
+})
+
+test('kitchen appliance catalogue renders, places and persists new modular pieces', async ({ page }, info) => {
+  await start(page)
+  await choose(page, 'Dig entire floor')
+  const { width, height } = page.viewportSize()
+  for (const name of ['Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Kitchen Island', 'Breakfast Counter']) {
+    await choose(page, 'Furnish')
+    for (let i = 0; i < 7 && !(await button(page, name).count()); i++)
+      await choose(page, 'Next furniture page')
+    await choose(page, name)
+    expect(await button(page, name).locator('img').evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
+    await page.mouse.click(width / 2, height / 2)
+    expect((await current(page)).levels[0].items.at(-1).k).toBe(name)
+    if (name === 'Kitchen Range' || name === 'Breakfast Counter') await checkScene(page, info, name)
+    if (name !== 'Breakfast Counter') await choose(page, 'Undo')
+  }
+  await page.reload()
+  await choose(page, 'Continue')
+  expect((await current(page)).levels[0].items.at(-1).k).toBe('Breakfast Counter')
 })

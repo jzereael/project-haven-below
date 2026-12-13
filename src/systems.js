@@ -33,6 +33,13 @@ export const domestic = [
   'Corner Bar',
   'Bar Stool',
   'Back Bar',
+  'Kitchen Range',
+  'Built-in Oven',
+  'Microwave Counter',
+  'Dishwasher',
+  'Range Hood',
+  'Kitchen Island',
+  'Breakfast Counter',
 ]
 export const extraDims = {
   Pump: [1.12, 0.77],
@@ -59,6 +66,13 @@ export const extraDims = {
   'Corner Bar': [1, 1],
   'Bar Stool': [0.55, 0.55],
   'Back Bar': [1, 0.75],
+  'Kitchen Range': [1, 0.75],
+  'Built-in Oven': [1, 0.75],
+  'Microwave Counter': [1, 0.75],
+  'Dishwasher': [1, 0.75],
+  'Range Hood': [1, 0.36],
+  'Kitchen Island': [1, 1],
+  'Breakfast Counter': [1, 1],
   Lantern: [0.4, 0.4],
   Globe: [0.42, 0.42],
   Battery: [1, 0.68],
@@ -99,6 +113,13 @@ export const notes = {
   'Corner Bar': 'Corner module for L-shaped and U-shaped bars.',
   'Bar Stool': 'Padded swivel bar stool with footrest.',
   'Back Bar': 'Display shelves and bottle storage for a home bar.',
+  'Kitchen Range': 'Modular electric range with four burners and oven. Uses 2 power when switched on.',
+  'Built-in Oven': 'Full-height cabinet with built-in oven. Uses 2 power when switched on.',
+  'Microwave Counter': 'Countertop microwave on a matching base cabinet. Uses 1 power when switched on.',
+  'Dishwasher': 'Under-counter dishwasher. Uses 1 power and 1 water when switched on.',
+  'Range Hood': 'Wall-mounted extractor with task light. Uses 1 power when switched on.',
+  'Kitchen Island': 'Freestanding island section with storage and stone worktop.',
+  'Breakfast Counter': 'Island counter with seating overhang.',
   Battery: 'Stores 12 surplus units for later.',
   Geothermal: 'Produces 8 steady units every 10s.',
   Nuclear: 'Fictional power core. Produces 16 steady units.',
@@ -144,13 +165,19 @@ const watts = {
   '65-inch TV': 1,
   'Wall 85-inch TV': 1,
   Stove: 1,
+  'Kitchen Range': 2,
+  'Built-in Oven': 2,
+  'Microwave Counter': 1,
+  'Dishwasher': 1,
+  'Range Hood': 1,
   Hydroponics: 3,
   Orchard: 4,
   ...Object.fromEntries(fixtures.map((k) => [k, 1])),
 }
-const flow = { Sink: 1, Bathtub: 2, Hydroponics: 2, Orchard: 3 }
+const flow = { Sink: 1, Bathtub: 2, Hydroponics: 2, Orchard: 3, Dishwasher: 1 }
 export const isDevice = (k) => !!(watts[k] || flow[k] || equipment.includes(k))
-export const switched = (o) => o.on ?? o.k !== 'Stove'
+const manualAppliances = new Set(['Stove', 'Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Range Hood'])
+export const switched = (o) => o.on ?? !manualAppliances.has(o.k)
 // Live games integrate one second at a time. Rates are per ten seconds.
 export function connectFloors(p) {
   const s = network(p)

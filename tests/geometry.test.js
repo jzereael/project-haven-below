@@ -264,3 +264,50 @@ test('counter snapping and joins follow rotation and disappear after deletion', 
   assert.equal(counterConnections(rotated, l.items, corner).front, false)
   assert.deepEqual(counterConnections(rotated, JSON.parse(JSON.stringify([corner]))), counterConnections(rotated, l.items))
 })
+
+test('new kitchen models fit their footprints in every rotation and preserve counter joins', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  for (const k of ['Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Range Hood', 'Kitchen Island', 'Breakfast Counter']) {
+    for (const r of [0, 1, 2, 3]) {
+      const o = { k, x: 0, z: 0, r, c: '#667788' }
+      const model = buildModel(o, false, undefined, [], { left: true, right: true })
+      const box = new Box3().setFromObject(model)
+      const [w, d] = size(o), extent = box.getSize(new Vector3())
+      assert(extent.x <= w + 0.001 && extent.z <= d + 0.001, k + ' footprint')
+      assert(box.min.y >= -0.001 && box.max.y < 2.8, k + ' height')
+      assert.equal(valid(l, o), k !== 'Range Hood')
+      if (k !== 'Range Hood') {
+        l.items.push(o)
+        assert(!valid(l, { ...o }))
+        l.items.pop()
+      }
+    }
+  }
+  const cupboard = { k: 'Kitchen Cupboard', x: 0, z: 0, r: 0 }
+  l.items.push(cupboard)
+  for (const k of ['Kitchen Range', 'Microwave Counter', 'Dishwasher', 'Kitchen Island', 'Breakfast Counter']) {
+    const o = snapCounter(l, { k, x: 1.25, z: 0, r: 0 }, { x: 1.18, z: 0 })
+    near(o.x, 1)
+    near(o.z, 0)
+    assert(counterConnections(o, l.items).left)
+  }
+})
+test('extractor hood needs wall support and may sit above compatible worktops', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  const range = { k: 'Kitchen Range', x: 0.5, z: -1.5, r: 0 },
+    wall = { k: 'Wall', x: 0.5, z: -2, r: 0 }
+  l.items = [wall, range]
+  const hood = snapMounted(l, { k: 'Range Hood', r: 0 }, { x: 0.5, z: -1.75 })
+  assert(hood)
+  assert(valid(l, hood))
+  l.items.push(hood)
+  assert(!valid(l, { ...hood }))
+  assert(new Box3().setFromObject(buildModel(hood)).min.y > new Box3().setFromObject(buildModel(range)).max.y)
+  l.items = [wall, { ...range, k: 'Built-in Oven' }]
+  assert(!valid(l, hood))
+  l.items = [hood, range]
+  removeUnsupportedMounts(l)
+  assert.deepEqual(l.items, [range])
+})

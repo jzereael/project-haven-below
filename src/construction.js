@@ -41,7 +41,7 @@ export function overlap(a, b, pad = 0) {
 // Counter joins are derived from positions, not saved flags. Rotating, moving or
 // deleting either piece therefore cannot leave stale connection state.
 function counterFamily(o) {
-  if (['Kitchen Cupboard', 'Corner Cupboard'].includes(o.k)) return 'kitchen'
+  if (['Kitchen Cupboard', 'Corner Cupboard', 'Kitchen Range', 'Microwave Counter', 'Dishwasher', 'Kitchen Island', 'Breakfast Counter'].includes(o.k)) return 'kitchen'
   if (['Bar Counter', 'Corner Bar'].includes(o.k)) return 'bar'
   return null
 }
@@ -100,8 +100,9 @@ export function snapCounter(L, o, p, moving = null) {
   }
   return best
 }
-export const wallMounted = (o) => ['Wall 85-inch TV', 'Wall Cupboard'].includes(o.k)
-const lowFurniture = (o) => ['Kitchen Cupboard', 'Corner Cupboard', 'Bar Stool'].includes(o.k)
+export const wallMounted = (o) => ['Wall 85-inch TV', 'Wall Cupboard', 'Range Hood'].includes(o.k)
+const lowFurniture = (o) => ['Kitchen Cupboard', 'Corner Cupboard', 'Bar Stool', 'Kitchen Range', 'Dishwasher', 'Kitchen Island', 'Breakfast Counter'].includes(o.k)
+const canStack = (mounted, base) => wallMounted(mounted) && (lowFurniture(base) || (mounted.k !== 'Wall 85-inch TV' && base.k === 'Microwave Counter'))
 const mountOffset = 0.25
 function mountAxes(r) {
   return r % 2 ? ['z', 'x', r === 1 ? 1 : -1] : ['x', 'z', r === 0 ? 1 : -1]
@@ -165,7 +166,7 @@ export function valid(L, o, moving = null) {
     (edge(o) || !(o.z <= -4.8 && Math.abs(o.x) < 1)) &&
     (!dims[o.k] ||
       !L.items.some((b) => b !== moving && b !== o && dims[b.k] && !(edge(b) && edge(o)) &&
-        !(wallMounted(b) && lowFurniture(o)) && !(wallMounted(o) && lowFurniture(b)) && overlap(o, b)))
+        !canStack(b, o) && !canStack(o, b) && overlap(o, b)))
   )
 }
 export function canWalk(L, x, z, { project, level = 0, flight = null, surface = false }) {

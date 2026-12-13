@@ -236,3 +236,31 @@ test('curved rig and wall television have the same power contract as the origina
   assert.equal(simulate(p).status.get(rig), 'Install power conduit')
   assert.equal(simulate(p).status.get(tv), 'Off')
 })
+
+test('manual kitchen appliances default off and respect power and water dependencies', () => {
+  const source = device('Nuclear'), pump = device('Pump')
+  const appliances = ['Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Range Hood'].map(device)
+  const dishwasher = appliances[3]
+  const l = { conduit: true, pipe: true, items: [source, pump, ...appliances] }
+  const p = { levels: [l] }
+  let report = simulate(p)
+  for (const o of appliances) assert.equal(report.status.get(o), 'Off')
+  assert.equal(report.draw, 2)
+  for (const o of appliances) o.on = true
+  report = simulate(p)
+  for (const o of appliances) assert.equal(report.status.get(o), 'Online')
+  assert.equal(report.draw, 9)
+  assert.equal(report.used, 1)
+  l.pipe = false
+  report = simulate(p)
+  assert.equal(report.status.get(dishwasher), 'Install water pipe')
+  assert.equal(report.used, 0)
+  l.pipe = true
+  pump.on = false
+  assert.equal(simulate(p).status.get(dishwasher), 'Needs powered pump')
+  pump.on = true
+  source.on = false
+  assert.equal(simulate(p).status.get(appliances[0]), 'Needs power')
+  source.on = true
+  assert.equal(simulate(JSON.parse(JSON.stringify(p))).draw, 9)
+})
