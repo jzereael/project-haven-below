@@ -1691,14 +1691,18 @@ function ui() {
     button(e, 'Systems panel', Settings2, () => systems(), 'Overview')
   }
   if (visible.length > 7) {
-    let pages = Math.ceil(visible.length / 7)
+    const catalogue = visible,
+      pages = Math.ceil(catalogue.length / 7)
     button(
       e,
       'Next furniture page',
       Layers,
       () => {
         pageIndex = (pageIndex + 1) % pages
-        tool = visible[pageIndex * 7]
+        tool = catalogue[pageIndex * 7]
+        sel = moving = null
+        ghost.clear()
+        dirty = true
         ui()
       },
       'More ' + (pageIndex + 1) + '/' + pages,
