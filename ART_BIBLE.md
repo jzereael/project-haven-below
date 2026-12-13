@@ -28,6 +28,8 @@ The original source generates the entire model library, terrain, entrance, mater
 
 Both gaming rigs use a 1.8 × 0.9 m desk, shared RGB tower and peripherals. The curved variant uses a 50-inch 32:9 faceted 1500R display. The 65-inch television uses a 1.6 × 0.55 m console; the 85-inch version mounts to contiguous solid walls. Kitchen base, corner and bar modules use 1 m widths for edge-to-edge layouts. Compatible neighbours close body/plinth gaps automatically and bars add connected returns within the existing footprint; no join geometry is serialized. Upper cupboards snap to walls and can overlap compatible low furniture. Steel bunks preserve the timber variant. Recoloring changes finishes, not screen content. Screens and RGB details respond to power.
 
+The kitchen appliance set uses the same metre-scale 1 m cabinet modules, 0.75 m depths and 0.97 m worktop height. The extractor hood is supported by solid walls. Island and breakfast-counter variants use 1 × 1 m footprints. Stainless finishes, dark glazing, brass pulls, sage cabinetry and warm indicators follow the existing palette. Procedural kitchen meshes live in `src/render/kitchen.js` and use the shared primitive cache.
+
 ## Interface and visual review
 
 Preserve the serif identity, Trebuchet-style controls, Lucide outline icons, subtle shadows, rounded warm panels and safe-area insets. On compact screens the lower catalog scrolls and the View dialog carries camera controls. In short landscape, the category strip moves to the left. Confirm the center of each visible control is tappable.
