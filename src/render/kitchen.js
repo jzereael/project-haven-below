@@ -28,7 +28,7 @@ export function buildKitchen(k, b, c, on, joins) {
     b(steel, 0, y + 0.19, 0.358, 0.70, 0.045, 0.03)
     b(indicator, 0.27, y + 0.27, 0.357, 0.08, 0.023, 0.016)
     for (const x of [-0.25, -0.10, 0.05])
-      b(dark, x, y + 0.27, 0.359, 0.065, 0.065, 0.022, cyl).rotation.x = Math.PI / 2
+      b(dark, x, y + 0.27, 0.359, 0.065, 0.022, 0.065, cyl).rotation.x = Math.PI / 2
   }
   if (k === 'Kitchen Range') {
     b(metal, 0, 0.50, 0, 0.98, 0.82, 0.72)
