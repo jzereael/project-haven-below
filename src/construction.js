@@ -38,6 +38,53 @@ export function overlap(a, b, pad = 0) {
     [u, v] = size(b)
   return Math.abs(a.x - b.x) < (w + u) / 2 + pad - 0.001 && Math.abs(a.z - b.z) < (d + v) / 2 + pad - 0.001
 }
+export const wallMounted = (o) => ['Wall 85-inch TV', 'Wall Cupboard'].includes(o.k)
+const lowFurniture = (o) => ['Kitchen Cupboard', 'Corner Cupboard', 'Bar Stool'].includes(o.k)
+const mountOffset = 0.25
+function mountAxes(r) {
+  return r % 2 ? ['z', 'x', r === 1 ? 1 : -1] : ['x', 'z', r === 0 ? 1 : -1]
+}
+export function supportedMount(L, o) {
+  if (!wallMounted(o)) return true
+  const [along, normal, sign] = mountAxes(o.r),
+    wallLine = o[normal] - sign * mountOffset,
+    width = dims[o.k][0],
+    end = o[along] + width / 2
+  let cursor = o[along] - width / 2
+  const spans = L.items
+    .filter((w) => w.k === 'Wall' && w.r % 2 === o.r % 2 && Math.abs(w[normal] - wallLine) < 0.001)
+    .map((w) => [w[along] - (w.wide ? 1 : 0.5), w[along] + (w.wide ? 1 : 0.5)])
+    .sort((a, b) => a[0] - b[0])
+  for (const [lo, hi] of spans) {
+    if (lo > cursor + 0.001) break
+    cursor = Math.max(cursor, hi)
+    if (cursor >= end - 0.001) return true
+  }
+  return false
+}
+export function snapMounted(L, o, p, hint = null, moving = null) {
+  let best = null, score = Infinity
+  for (const w of L.items) {
+    if (w.k !== 'Wall' || (hint?.k === 'Wall' && w !== hint)) continue
+    if (hint?.k !== 'Wall' && Math.hypot(w.x - p.x, w.z - p.z) > 1.6) continue
+    for (const r of [w.r % 2, w.r % 2 + 2]) {
+      const [along, normal, sign] = mountAxes(r)
+      for (const delta of [-0.5, -0.25, 0, 0.25, 0.5]) {
+        const candidate = { ...o, r, [along]: w[along] + delta, [normal]: w[normal] + sign * mountOffset }
+        if (!valid(L, candidate, moving)) continue
+        const d = Math.hypot(candidate.x - p.x, candidate.z - p.z) + (r === o.r ? 0 : 0.01)
+        if (d < score) {
+          best = candidate
+          score = d
+        }
+      }
+    }
+  }
+  return best
+}
+export function removeUnsupportedMounts(L) {
+  L.items = L.items.filter((o) => supportedMount(L, o))
+}
 export function valid(L, o, moving = null) {
   let [w, d] = size(o),
     { half, end } = bounds(L)
@@ -49,12 +96,14 @@ export function valid(L, o, moving = null) {
     : covered(L, o.x - w / 2, o.z - d / 2, o.x + w / 2, o.z + d / 2)
   return (
     clear &&
+    supportedMount(L, o) &&
     Math.abs(o.x) + w / 2 <= half + 0.1 &&
     o.z + d / 2 <= end + 0.1 &&
     o.z - d / 2 >= -5.1 &&
     (edge(o) || !(o.z <= -4.8 && Math.abs(o.x) < 1)) &&
     (!dims[o.k] ||
-      !L.items.some((b) => b !== moving && b !== o && dims[b.k] && !(edge(b) && edge(o)) && overlap(o, b)))
+      !L.items.some((b) => b !== moving && b !== o && dims[b.k] && !(edge(b) && edge(o)) &&
+        !(wallMounted(b) && lowFurniture(o)) && !(wallMounted(o) && lowFurniture(b)) && overlap(o, b)))
   )
 }
 export function canWalk(L, x, z, { project, level = 0, flight = null, surface = false }) {
