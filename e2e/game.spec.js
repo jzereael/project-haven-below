@@ -186,3 +186,23 @@ test('nearby cupboard placement snaps to the existing counter and survives reloa
   await choose(page, 'Continue')
   expect((await current(page)).levels[0].items).toEqual(items)
 })
+
+test('kitchen appliance catalogue renders, places and persists new modular pieces', async ({ page }, info) => {
+  await start(page)
+  await choose(page, 'Dig entire floor')
+  const { width, height } = page.viewportSize()
+  for (const name of ['Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Kitchen Island', 'Breakfast Counter']) {
+    await choose(page, 'Furnish')
+    for (let i = 0; i < 7 && !(await button(page, name).count()); i++)
+      await choose(page, 'Next furniture page')
+    await choose(page, name)
+    expect(await button(page, name).locator('img').evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
+    await page.mouse.click(width / 2, height / 2)
+    expect((await current(page)).levels[0].items.at(-1).k).toBe(name)
+    if (name === 'Kitchen Range' || name === 'Breakfast Counter') await checkScene(page, info, name)
+    if (name !== 'Breakfast Counter') await choose(page, 'Undo')
+  }
+  await page.reload()
+  await choose(page, 'Continue')
+  expect((await current(page)).levels[0].items.at(-1).k).toBe('Breakfast Counter')
+})
