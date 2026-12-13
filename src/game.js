@@ -102,6 +102,7 @@ import {
   overlap,
   valid as fits,
   fitRotation,
+  lightClearance,
   wallMounted,
   snapMounted,
   snapCounter,
@@ -2203,17 +2204,7 @@ function place(p) {
       if (!item) return say('Choose a clear solid wall wide enough for this item')
     }
     item = snapCounter(L, item, p, moving)
-    if (['Ceiling', 'Strip', 'Neon', 'Pendant'].includes(item.k)) {
-      if (
-        L.items.some(
-          (o) =>
-            ['Ceiling', 'Strip', 'Neon', 'Pendant'].includes(o.k) &&
-            Math.hypot(o.x - item.x, o.z - item.z) < 0.45 &&
-            o !== moving,
-        )
-      )
-        return say('A light is already here')
-    }
+    if (!lightClearance(L, item, moving)) return say('A light is already here')
     if (!valid(item)) return say('Choose clear, excavated floor space')
     record()
     if (moving) {
