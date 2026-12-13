@@ -33,9 +33,9 @@ The localStorage key is `haven`. The original autosaves, named checkpoints and s
 
 ## Source and deployment
 
-The private repository [jzereael/project-haven-below](https://github.com/jzereael/project-haven-below) uses `main` and has no Deepvault dependency. Commit [df7832d](https://github.com/jzereael/project-haven-below/commit/df7832d4bea90d7df1de5c27122a4958f523af11) retains the original source, tests and exact built files. Host account configuration is excluded. A separate v0.5.1 prototype and unfinished local changes stay outside this release.
+The public repository [jzereael/project-haven-below](https://github.com/jzereael/project-haven-below) uses `main` and has no Deepvault dependency. Commit [df7832d](https://github.com/jzereael/project-haven-below/commit/df7832d4bea90d7df1de5c27122a4958f523af11) retains the original source, tests and exact built files. Host account configuration is excluded. A separate v0.5.1 prototype and unfinished local changes stay outside this release.
 
-GitHub Actions tests pull requests and pushes to main. It packages the tested output and publishes on eligible main runs when Pages uses **GitHub Actions** as its source. See [Testing and deployment](TESTING.md) for the setup, private-host fallback and failure recovery. A private repository can publish a publicly accessible game. Treat all files in `dist/` as distributable.
+GitHub Actions tests pull requests and pushes to main. It packages the tested output and publishes on eligible main runs when Pages uses **GitHub Actions** as its source. See [Testing and deployment](TESTING.md) for the setup, private-host fallback and failure recovery. The owner has made the repository public to enable free GitHub Pages hosting. Pages is a public deployment; the existing owner-only host remains separate. Treat all files in `dist/` as distributable.
 
 ## Project references
 
