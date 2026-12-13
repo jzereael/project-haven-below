@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Raycaster, OrthographicCamera } from 'three'
 import { buildModel } from '../src/render/models.js'
-import { size, valid, fitRotation, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
+import { size, valid, lightClearance, fitRotation, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
 import { fresh, dig } from '../src/excavation.js'
 import { frameBuilder } from '../src/camera.js'
 import { pair, stickVector, twist } from '../src/touch.js'
@@ -362,4 +362,29 @@ test('rotation cannot jump through a wall to another room or leave an unsupporte
   l.items.push(mount)
   assert(valid(l, mount))
   assert.equal(fitRotation(l, mount), null)
+})
+
+test('smart rotation shares ceiling light clearance with placement and moving', () => {
+  const l = fresh()
+  dig(l, -6, -5, 6, 5)
+  const strip = { k: 'Strip', x: 0, z: 4.75, r: 0 }
+  const ceiling = { k: 'Ceiling', x: 0, z: 4.25, r: 0 }
+  l.items.push(strip, ceiling)
+  assert(valid(l, strip))
+  assert(valid(l, ceiling))
+  const blocked = { ...strip, r: 1, z: 4.28 }
+  assert(!lightClearance(l, blocked, strip))
+  assert(!valid(l, blocked, strip))
+  assert(!valid(l, { k: 'Pendant', x: 0, z: 4.28, r: 0 }))
+  const next = fitRotation(l, strip)
+  assert(next)
+  assert.equal(next.r, 1)
+  assert(Math.hypot(next.x - ceiling.x, next.z - ceiling.z) >= 0.45)
+  assert(valid(l, next, strip))
+  assert(Math.hypot(next.x - strip.x, next.z - strip.z) <= 1)
+  assert.equal(strip.r, 0)
+  assert.equal(strip.z, 4.75)
+  l.items = [strip]
+  assert(valid(l, blocked, strip))
+  assert.deepEqual(fitRotation(l, strip), blocked)
 })
