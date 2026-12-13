@@ -101,6 +101,9 @@ import {
   size,
   overlap,
   valid as fits,
+  wallMounted,
+  snapMounted,
+  removeUnsupportedMounts,
   canWalk as traversable,
   region as footprint,
   edgeAt as edgeOn,
@@ -2122,7 +2125,10 @@ function remove(o) {
   if (!o) return
   record()
   if (o === project.spawn) project.spawn = null
-  else L.items.splice(L.items.indexOf(o), 1)
+  else {
+    L.items.splice(L.items.indexOf(o), 1)
+    if (edge(o)) removeUnsupportedMounts(L)
+  }
   sel = moving = null
   refresh()
 }
@@ -2148,6 +2154,7 @@ function fitOpening(o, k, config, p) {
   const { item, error } = replaceOpening(L, o, k, config, p, record)
   if (error) return say(error)
   if (sel === o) sel = item
+  removeUnsupportedMounts(L)
   refresh()
 }
 function fitWideAtLanding(k, config) {
@@ -2159,6 +2166,7 @@ function fitWideAtLanding(k, config) {
   record()
   L.items = L.items.filter((o) => !old.includes(o))
   L.items.push(plan)
+  removeUnsupportedMounts(L)
   refresh()
 }
 function fitEntrance() {
@@ -2180,6 +2188,10 @@ function place(p) {
   if (!count(L) && tool !== 'Select' && tool !== 'Erase') return say('Use Dig to clear the soil first')
   if (moving || !['Room', 'Wall', 'Floor', 'Select', 'Erase', 'Door', 'Window', 'Spawn'].includes(tool)) {
     let item = { ...(moving || { k: tool }), x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4, r: rot }
+    if (wallMounted(item)) {
+      item = snapMounted(L, item, p, o, moving)
+      if (!item) return say('Choose a clear solid wall wide enough for this item')
+    }
     if (['Ceiling', 'Strip', 'Neon', 'Pendant'].includes(item.k)) {
       if (
         L.items.some(
@@ -2236,6 +2248,7 @@ function place(p) {
           delete b.c
         } else if (a.k === 'Door' && b.k === 'Wall') b.k = a.k
       }
+    if (tool !== 'Floor') removeUnsupportedMounts(L)
   }
   tone(295, 0.25)
   refresh()
@@ -2384,7 +2397,12 @@ canvas.onpointermove = (e) => {
       for (let a of arr) mesh(ghost, preview, a.x, 0.1, a.z, ...[size(a)[0], 0.2, size(a)[1]])
     } else mesh(ghost, preview, (x + u) / 2, tool === 'Dig' ? 0.27 : 0.03, (z + v) / 2, u - x, 0.04, v - z)
   } else if (moving || !['Select', 'Erase', 'Door', 'Window'].includes(tool)) {
-    let g = model({ k: moving?.k || tool, r: rot, x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4 })
+    let item = { ...(moving || { k: tool }), r: rot, x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4 }
+    if (wallMounted(item)) {
+      item = snapMounted(L, item, p, hit(), moving)
+      if (!item) return
+    }
+    let g = model(item)
     g.children.filter((m) => m.isMesh).forEach((m) => (m.material = preview))
     ghost.add(g)
   }
