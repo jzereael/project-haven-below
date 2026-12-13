@@ -9,6 +9,10 @@ const close = (a, b) => Math.abs(a - b) < epsilon
 export function wallSpan(wall, items, depth, neighborDepth = () => depth) {
   const axis = axisOf(wall)
   const half = halfLength(wall)
+  const patches = []
+  const rotation = ((wall.r || 0) % 4 + 4) % 4
+  const direction = rotation === 0 || rotation === 3 ? 1 : -1
+  const normalDirection = rotation === 0 || rotation === 1 ? 1 : -1
   const extension = (side) => {
     const joint = { x: wall.x, z: wall.z }
     joint[axis] += side * half
@@ -25,11 +29,22 @@ export function wallSpan(wall, items, depth, neighborDepth = () => depth) {
     const otherThrough = across.length > 1
     const owns = straight !== otherThrough ? straight : axis === 'x'
     const reach = Math.max(...across.map(neighborDepth)) / 2
+    if (!owns && otherThrough) {
+      const normal = axis === 'x' ? 'z' : 'x'
+      for (const other of across) {
+        const gap = reach - neighborDepth(other) / 2
+        if (gap <= epsilon) continue
+        patches.push({
+          center: direction * side * (half - reach + gap / 2),
+          offset: normalDirection * Math.sign(other[normal] - joint[normal]) * depth / 4,
+          length: gap,
+          depth: depth / 2,
+        })
+      }
+    }
     return owns && straight ? 0 : owns ? reach : -reach
   }
   const low = extension(-1), high = extension(1)
   // Three.js positive local X points toward negative world Z at r=1.
-  const rotation = ((wall.r || 0) % 4 + 4) % 4
-  const direction = rotation === 0 || rotation === 3 ? 1 : -1
-  return { length: 2 * half + low + high, center: direction * (high - low) / 2 }
+  return { length: 2 * half + low + high, center: direction * (high - low) / 2, ...(patches.length ? { patches } : {}) }
 }
