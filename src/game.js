@@ -103,6 +103,8 @@ import {
   valid as fits,
   wallMounted,
   snapMounted,
+  snapCounter,
+  counterConnections,
   removeUnsupportedMounts,
   canWalk as traversable,
   region as footprint,
@@ -612,7 +614,7 @@ const styles = {
 const floors = { Oak: '#d7a978', Slate: '#7e9290', Stone: '#c3c4b6', Clay: '#cd876b', Moss: '#8da678' }
 let flowState
 let rotors = []
-const model = (item, thumb = false) => buildModel(item, thumb, flowState, rotors)
+const model = (item, thumb = false, joins = {}) => buildModel(item, thumb, flowState, rotors, joins)
 const thumbs = {},
   studio = new T.Scene(),
   lens = new T.OrthographicCamera(-1.25, 1.25, 1, -1, 0.01, 40)
@@ -1487,7 +1489,7 @@ function rebuild() {
   ghost.clear()
   lamps = []
   for (let o of L.items) {
-    let g = model(o)
+    let g = model(o, false, counterConnections(o, L.items))
     world.add(g)
     for (let child of g.children) if (child.isPointLight) lamps.push(child)
   }
@@ -2197,6 +2199,7 @@ function place(p) {
       item = snapMounted(L, item, p, o, moving)
       if (!item) return say('Choose a clear solid wall wide enough for this item')
     }
+    item = snapCounter(L, item, p, moving)
     if (['Ceiling', 'Strip', 'Neon', 'Pendant'].includes(item.k)) {
       if (
         L.items.some(
@@ -2407,7 +2410,8 @@ canvas.onpointermove = (e) => {
       item = snapMounted(L, item, p, hit(), moving)
       if (!item) return
     }
-    let g = model(item)
+    item = snapCounter(L, item, p, moving)
+    let g = model(item, false, counterConnections(item, L.items, moving))
     g.children.filter((m) => m.isMesh).forEach((m) => (m.material = preview))
     ghost.add(g)
   }
