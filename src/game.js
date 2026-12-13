@@ -101,6 +101,11 @@ import {
   size,
   overlap,
   valid as fits,
+  wallMounted,
+  snapMounted,
+  snapCounter,
+  counterConnections,
+  removeUnsupportedMounts,
   canWalk as traversable,
   region as footprint,
   edgeAt as edgeOn,
@@ -609,7 +614,7 @@ const styles = {
 const floors = { Oak: '#d7a978', Slate: '#7e9290', Stone: '#c3c4b6', Clay: '#cd876b', Moss: '#8da678' }
 let flowState
 let rotors = []
-const model = (item, thumb = false) => buildModel(item, thumb, flowState, rotors)
+const model = (item, thumb = false, joins = {}) => buildModel(item, thumb, flowState, rotors, joins)
 const thumbs = {},
   studio = new T.Scene(),
   lens = new T.OrthographicCamera(-1.25, 1.25, 1, -1, 0.01, 40)
@@ -1484,7 +1489,7 @@ function rebuild() {
   ghost.clear()
   lamps = []
   for (let o of L.items) {
-    let g = model(o)
+    let g = model(o, false, counterConnections(o, L.items))
     world.add(g)
     for (let child of g.children) if (child.isPointLight) lamps.push(child)
   }
@@ -1688,14 +1693,18 @@ function ui() {
     button(e, 'Systems panel', Settings2, () => systems(), 'Overview')
   }
   if (visible.length > 7) {
-    let pages = Math.ceil(visible.length / 7)
+    const catalogue = visible,
+      pages = Math.ceil(catalogue.length / 7)
     button(
       e,
       'Next furniture page',
       Layers,
       () => {
         pageIndex = (pageIndex + 1) % pages
-        tool = visible[pageIndex * 7]
+        tool = catalogue[pageIndex * 7]
+        sel = moving = null
+        ghost.clear()
+        dirty = true
         ui()
       },
       'More ' + (pageIndex + 1) + '/' + pages,
@@ -1892,6 +1901,7 @@ function ui() {
 
   if (tool === 'Dig' && count(L)) $('#hint').textContent = 'Drag to dig · ' + count(L) + ' m² excavated'
   if (cat === 'Systems') $('#hint').textContent = tool + ' · Click to place · R to rotate'
+  if (!sel && wallMounted({ k: tool })) $('#hint').textContent = 'Click a solid wall to mount · Snaps automatically'
   if (!surface && !count(L) && tool !== 'Dig')
     $('#hint').textContent = 'Choose Build → Dig to clear space first'
   if (sel && !moving && flowState.status.has(sel))
@@ -2122,7 +2132,10 @@ function remove(o) {
   if (!o) return
   record()
   if (o === project.spawn) project.spawn = null
-  else L.items.splice(L.items.indexOf(o), 1)
+  else {
+    L.items.splice(L.items.indexOf(o), 1)
+    if (edge(o)) removeUnsupportedMounts(L)
+  }
   sel = moving = null
   refresh()
 }
@@ -2148,6 +2161,7 @@ function fitOpening(o, k, config, p) {
   const { item, error } = replaceOpening(L, o, k, config, p, record)
   if (error) return say(error)
   if (sel === o) sel = item
+  removeUnsupportedMounts(L)
   refresh()
 }
 function fitWideAtLanding(k, config) {
@@ -2159,6 +2173,7 @@ function fitWideAtLanding(k, config) {
   record()
   L.items = L.items.filter((o) => !old.includes(o))
   L.items.push(plan)
+  removeUnsupportedMounts(L)
   refresh()
 }
 function fitEntrance() {
@@ -2180,6 +2195,11 @@ function place(p) {
   if (!count(L) && tool !== 'Select' && tool !== 'Erase') return say('Use Dig to clear the soil first')
   if (moving || !['Room', 'Wall', 'Floor', 'Select', 'Erase', 'Door', 'Window', 'Spawn'].includes(tool)) {
     let item = { ...(moving || { k: tool }), x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4, r: rot }
+    if (wallMounted(item)) {
+      item = snapMounted(L, item, p, o, moving)
+      if (!item) return say('Choose a clear solid wall wide enough for this item')
+    }
+    item = snapCounter(L, item, p, moving)
     if (['Ceiling', 'Strip', 'Neon', 'Pendant'].includes(item.k)) {
       if (
         L.items.some(
@@ -2236,6 +2256,7 @@ function place(p) {
           delete b.c
         } else if (a.k === 'Door' && b.k === 'Wall') b.k = a.k
       }
+    if (tool !== 'Floor') removeUnsupportedMounts(L)
   }
   tone(295, 0.25)
   refresh()
@@ -2384,7 +2405,13 @@ canvas.onpointermove = (e) => {
       for (let a of arr) mesh(ghost, preview, a.x, 0.1, a.z, ...[size(a)[0], 0.2, size(a)[1]])
     } else mesh(ghost, preview, (x + u) / 2, tool === 'Dig' ? 0.27 : 0.03, (z + v) / 2, u - x, 0.04, v - z)
   } else if (moving || !['Select', 'Erase', 'Door', 'Window'].includes(tool)) {
-    let g = model({ k: moving?.k || tool, r: rot, x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4 })
+    let item = { ...(moving || { k: tool }), r: rot, x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4 }
+    if (wallMounted(item)) {
+      item = snapMounted(L, item, p, hit(), moving)
+      if (!item) return
+    }
+    item = snapCounter(L, item, p, moving)
+    let g = model(item, false, counterConnections(item, L.items, moving))
     g.children.filter((m) => m.isMesh).forEach((m) => (m.material = preview))
     ghost.add(g)
   }

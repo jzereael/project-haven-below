@@ -1,8 +1,8 @@
 # Migration record
 
-**13 December 2026 • 0.8.0-migration.1 • Private deployment live**
+**13 December 2026 • 0.8.0-migration.1 • GitHub Pages deployment accepted**
 
-The private compatibility build is [playable here](https://haven-below-jz26.amusingboat8.chatgpt.site) for its owner. The private repository holds both the original game and the Vite release. The game and all assets run on the existing origin, preserving access to browser-local saves.
+The private compatibility build is [playable here](https://haven-below-jz26.amusingboat8.chatgpt.site) for its owner. The now-public repository holds both the original game and the Vite release. The game and all assets run on the existing origin, preserving access to browser-local saves.
 
 ## Source identity
 
@@ -12,7 +12,7 @@ The private compatibility build is [playable here](https://haven-below-jz26.amus
 | Imported baseline | [df7832d](https://github.com/jzereael/project-haven-below/commit/df7832d4bea90d7df1de5c27122a4958f523af11) follows a license-only bootstrap. Its full tree `780b2fd6c0c5b24c4d4fb6ca7afdbe51204d08b2` matches the local import `477d73e`. |
 | Tested game and workflow | [e91589a](https://github.com/jzereael/project-haven-below/commit/e91589aa0150a39967c3c2391adac6b43c5bbb4f) has the same source tree as the privately hosted build input `ebb1a6ee4f8bce8116965db6775c804315c7c8fa`. The follow-up adds documentation and the CI comparison with the original. |
 | Private publication | Hosted version 9, source mirror `6219cafadd847d12ec07ccff867487f86ba8be88`. The release manifest identifies the tested game revision. |
-| GitHub target | Private [jzereael/project-haven-below](https://github.com/jzereael/project-haven-below), branch `main`. See [workflow runs](https://github.com/jzereael/project-haven-below/actions/workflows/release.yml) for verification, production packages and deployment status. |
+| GitHub target | Public (owner-approved) [jzereael/project-haven-below](https://github.com/jzereael/project-haven-below), branch `main`. See [workflow runs](https://github.com/jzereael/project-haven-below/actions/workflows/release.yml) for verification, production packages and deployment status. |
 
 The imported release contains all 13 original program, configuration, test and output files. Only the host-specific identity was excluded. A fresh install rebuilt all original distribution files byte for byte. Furniture, geometry, terrain, textures, thumbnails, signage, audio and utility devices originate in the original game code. No external art pack was required.
 
@@ -40,4 +40,11 @@ The separate archive labeled v0.5.1 contains an alternate three-level implementa
 - A malformed JSON save is protected. Exhaustive validation of every possible manually edited save structure is outside the migration.
 - The 96,000-cell and 100-floor checks exercise game rules. Sustained rendering of a maximally furnished shelter on a phone remains unmeasured.
 
-[Testing and release procedures](TESTING.md) describe the required follow-up. Gameplay development remains frozen until the release gates are met.
+## GitHub Pages acceptance — 13 December 2026
+
+- The owner enabled GitHub Actions as the Pages source and explicitly reported that the published game works before requesting the furniture expansion.
+- Baseline main revision [`2c1fe3c`](https://github.com/jzereael/project-haven-below/commit/2c1fe3c1f37ba29abc2b0f7ab03b4d0dfdf631e4) passed [release run #5](https://github.com/jzereael/project-haven-below/actions/runs/49129793655): lint, domain tests, production browser tests, all migration pixel/control comparisons, Pages preflight, publication and the independent live HTTPS/revision/asset checks and browser suite.
+- Accepted baseline: [public game](https://jzereael.github.io/project-haven-below/). The original imported revision and separate owner-only deployment remain available for comparison and recovery. The new origin has separate browser-local storage.
+- Owner acceptance is limited to the working site and authorization to continue gameplay development. Physical iOS/Android test checklists, real-device performance, user-save transfer and a rehearsed production rollback have not been established; they remain explicit follow-up work, not claimed passes.
+
+The migration-specific content freeze is lifted by the owner for the subsequent 0.8.1 furniture release. The accepted 0.8.0 baseline is unchanged; all later changes still require review, CI and live verification. See [Testing and release procedures](TESTING.md).

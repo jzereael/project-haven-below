@@ -18,7 +18,7 @@ import {
   trim,
   concrete,
 } from './primitives.js'
-export function buildModel(o, thumb = false, flowState, rotors = []) {
+export function buildModel(o, thumb = false, flowState, rotors = [], joins = {}) {
   const state = flowState?.status.get(o)
   let on = state ? state === 'Online' : o.on !== false
   let { k, x = 0, z = 0, r = 0, c } = o,
@@ -234,6 +234,84 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     b(steel, 0, 0.845, 0.12, 0.67, 0.05, 0.23)
     for (let j = 0; j < 3; j++) b(ivory, 0, 0.874, 0.05 + j * 0.065, 0.6, 0.01, 0.025)
   }
+  if (k === 'Gaming Rig' || k === 'Curved Gaming Rig') {
+    legs(0.78, 0.36, 0.73)
+    b(c || oak, 0, 0.77, 0, 1.8, 0.08, 0.9)
+    b(steel, 0, 0.66, -0.32, 1.56, 0.08, 0.06)
+    if (k === 'Curved Gaming Rig') {
+      // 50-inch, 32:9 panel with a faceted 1500R curve.
+      const radius = 1.5, arc = 1.22, segments = 13, step = arc / radius / segments
+      b(steel, -0.18, 0.98, -0.24, 0.09, 0.34, 0.09)
+      b(dark, -0.18, 0.83, -0.21, 0.38, 0.035, 0.29)
+      for (let i = 0; i < segments; i++) {
+        const angle = (i - (segments - 1) / 2) * step,
+          x = -0.18 + radius * Math.sin(angle),
+          z = -0.25 + radius * (1 - Math.cos(angle))
+        b(dark, x, 1.17, z, arc / segments + 0.004, 0.374, 0.055).rotation.y = -angle
+        b(on ? '#285e78' : '#202a2c', x - 0.032 * Math.sin(angle), 1.17, z + 0.032 * Math.cos(angle),
+          arc / segments + 0.001, 0.344, 0.008).rotation.y = -angle
+        if (on) {
+          b(i % 2 ? '#77cbd0' : '#a3a1df', x - 0.039 * Math.sin(angle), 1.13 + 0.065 * Math.sin(i * 0.65),
+            z + 0.039 * Math.cos(angle), arc / segments * 0.78, 0.045, 0.004).rotation.y = -angle
+        }
+      }
+    } else {
+      // Dual displays face the same direction as the existing Desk.
+      for (const x of [-0.54, 0.12]) {
+        b(steel, x, 0.98, -0.24, 0.07, 0.34, 0.08)
+        b(dark, x, 1.17, -0.24, 0.64, 0.39, 0.06)
+        b(on ? '#285e78' : '#202a2c', x, 1.17, -0.205, 0.60, 0.35, 0.012)
+        if (on) {
+          for (const i of [0, 1, 2, 3]) {
+            b(i % 2 ? '#77cbd0' : '#a3a1df', x - 0.21 + i * 0.14, 1.12 + i * 0.025, -0.196, 0.10, 0.05, 0.005)
+          }
+        }
+        b(dark, x, 0.83, -0.22, 0.21, 0.035, 0.16)
+      }
+    }
+    // Tower with front intake fans and a contrasting side panel.
+    b('#263332', 0.65, 1.08, -0.08, 0.30, 0.54, 0.53)
+    b('#465654', 0.49, 1.08, -0.08, 0.018, 0.46, 0.44)
+    for (const y of [0.91, 1.08, 1.25]) {
+      b(on ? '#69c9c2' : steel, 0.65, y, 0.192, 0.14, 0.018, 0.14, cyl).rotation.x = Math.PI / 2
+      b(dark, 0.65, y, 0.204, 0.07, 0.018, 0.07, cyl).rotation.x = Math.PI / 2
+    }
+    b(on ? '#a79bdc' : dark, 0.65, 0.84, 0.19, 0.22, 0.025, 0.018)
+    b(dark, -0.13, 0.825, 0.18, 0.64, 0.03, 0.24)
+    for (let row = 0; row < 3; row++)
+      for (let col = 0; col < 10; col++)
+        b(on ? '#8daac3' : steel, -0.39 + col * 0.057, 0.845, 0.10 + row * 0.07, 0.044, 0.012, 0.045)
+    b('#414d4d', 0.36, 0.824, 0.20, 0.23, 0.025, 0.28)
+    b(dark, 0.36, 0.85, 0.20, 0.105, 0.045, 0.16, stone)
+  }
+  if (k === '65-inch TV' || k === 'Wall 85-inch TV') {
+    const mounted = k === 'Wall 85-inch TV',
+      w = mounted ? 1.882 : 1.439,
+      h = mounted ? 1.059 : 0.809,
+      y = mounted ? 1.58 : 1.10
+    if (mounted) {
+      b(steel, 0, y, -0.16, 0.52, 0.32, 0.04)
+      for (const x of [-0.16, 0.16]) b(steel, x, y, -0.105, 0.06, 0.26, 0.07)
+    } else {
+      b(c || oak, 0, 0.31, 0, 1.6, 0.50, 0.55)
+      for (const x of [-0.52, 0, 0.52]) {
+        b(c || '#b68b61', x, 0.31, 0.24, 0.47, 0.40, 0.018)
+        b(steel, x, 0.42, 0.26, 0.16, 0.035, 0.03)
+      }
+      for (const x of [-0.64, 0.64])
+        for (const z of [-0.17, 0.17]) b(steel, x, 0.03, z, 0.08, 0.06, 0.08)
+      for (const x of [-0.48, 0.48]) b(steel, x, 0.63, 0, 0.12, 0.14, 0.34)
+    }
+    b(mounted ? c || '#263332' : '#263332', 0, y, -0.04, w + 0.04, h + 0.04, 0.07)
+    b(on ? '#294d61' : '#202a2c', 0, y, 0.002, w, h, 0.012)
+    if (on) {
+      b('#608f9b', 0, y + h * 0.1, 0.012, w * 0.90, h * 0.68, 0.006)
+      b('#426d72', -w * 0.23, y - h * 0.1, 0.017, w * 0.45, h * 0.30, 0.005)
+      b('#82a18c', w * 0.23, y - h * 0.14, 0.017, w * 0.45, h * 0.23, 0.005)
+      b('#d5b87b', -w * 0.29, y + h * 0.32, 0.017, 0.12, 0.12, 0.005, cyl).rotation.x = Math.PI / 2
+    }
+    b(on ? '#81c9b7' : dark, w * 0.46, y - h / 2 - 0.01, 0.005, 0.024, 0.012, 0.012)
+  }
   if (k === 'Lounger' || k === 'Ottoman') {
     legs(0.3, 0.25, 0.22)
     b(wood, 0, 0.22, 0, 0.73, 0.15, 0.63)
@@ -253,6 +331,90 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
       b(ivory, 0, h + 0.26, -0.71, 0.78, 0.13, 0.36)
     }
     for (let i = 0; i < 6; i++) b(wood, 0, 0.23 + i * 0.27, 1, 0.99, 0.06, 0.08)
+  }
+  if (k === 'Steel Bunks') {
+    for (const x of [-0.53, 0.53])
+      for (const z of [-0.98, 0.98]) b(steel, x, 1.05, z, 0.08, 2.10, 0.08)
+    for (const y of [0.32, 1.48]) {
+      b(steel, 0, y, 0, 1.12, 0.12, 2.04)
+      b(ivory, 0, y + 0.14, 0, 1.01, 0.16, 1.92)
+      b(c || '#679d89', 0, y + 0.24, 0.25, 1.02, 0.06, 1.40)
+      b(ivory, 0, y + 0.26, -0.72, 0.72, 0.12, 0.34)
+    }
+    for (const y of [1.81, 2.02]) {
+      b(steel, -0.53, y, 0, 0.06, 0.06, 2.04)
+      b(steel, 0.53, y, -0.35, 0.06, 0.06, 1.34)
+      for (const z of [-0.98, 0.98]) b(steel, 0, y, z, 1.12, 0.06, 0.06)
+    }
+    for (const x of [0.20, 0.52]) b(steel, x, 0.86, 1, 0.055, 1.72, 0.055)
+    for (let i = 0; i < 6; i++) b(steel, 0.36, 0.22 + i * 0.25, 1, 0.34, 0.05, 0.055)
+  }
+  if (['Kitchen Cupboard', 'Corner Cupboard', 'Tall Cupboard', 'Wall Cupboard'].includes(k)) {
+    const upper = k === 'Wall Cupboard',
+      tall = k === 'Tall Cupboard',
+      corner = k === 'Corner Cupboard',
+      d = upper ? 0.36 : corner ? 1 : 0.75,
+      h = upper ? 0.75 : tall ? 2.18 : 0.91,
+      bottom = upper ? 1.55 : 0,
+      face = c || '#67958b'
+    b(face, 0, bottom + h / 2, -0.02, 0.98, h, d - 0.04)
+    for (const x of [-0.25, 0.25]) {
+      b(face, x, bottom + h / 2, d / 2 - 0.035, 0.47, h - 0.12, 0.038)
+      b(gold, x * 0.30, bottom + (upper ? 0.17 : h * 0.76), d / 2 - 0.009, 0.035, 0.12, 0.018)
+    }
+    if (!upper && !tall) b('#d1cbb8', 0, 0.94, 0, 1, 0.06, d)
+    if (!upper) b(steel, 0, 0.045, 0, 0.96, 0.09, d - 0.06)
+    if (!upper && !tall) {
+      // Bridge only the small body/plinth setbacks; the top already spans the footprint.
+      for (const side of [-1, 1]) {
+        if (!joins[side < 0 ? 'left' : 'right']) continue
+        b(face, side * 0.495, 0.50, -0.02, 0.01, 0.82, d - 0.04)
+        b(steel, side * 0.49, 0.045, 0, 0.02, 0.09, d - 0.06)
+      }
+      if (joins.back) b(face, 0, 0.50, -d / 2 + 0.005, 0.98, 0.82, 0.01)
+      if (joins.front) b(face, 0, 0.50, d / 2 - 0.01, 0.98, 0.82, 0.02)
+    }
+    if (corner) {
+      b(face, 0.465, 0.47, 0, 0.035, 0.78, 0.94)
+      b(gold, 0.487, 0.73, 0.28, 0.018, 0.10, 0.035)
+    }
+  }
+  if (k === 'Bar Counter' || k === 'Corner Bar') {
+    const corner = k === 'Corner Bar'
+    b(c || wood, 0, 0.53, -0.13, 0.96, 1.06, 0.70)
+    b('#d5a46d', 0, 1.09, 0, 1, 0.08, 1)
+    for (const x of [-0.33, 0, 0.33]) b(c || oak, x, 0.52, 0.23, 0.29, 0.80, 0.04)
+    b(steel, 0, 0.15, 0.40, 0.96, 0.05, 0.07)
+    for (const side of [-1, 1]) {
+      if (!joins[side < 0 ? 'left' : 'right']) continue
+      b(c || wood, side * 0.49, 0.53, -0.13, 0.02, 1.06, 0.70)
+      b(steel, side * 0.49, 0.15, 0.40, 0.02, 0.05, 0.07)
+    }
+    // A perpendicular neighbour automatically closes the exposed return.
+    if (joins.front) b(c || wood, 0, 0.53, 0.36, 0.96, 1.06, 0.28)
+    if (joins.back) b(c || wood, 0, 0.53, -0.49, 0.96, 1.06, 0.02)
+    if (corner) {
+      b(c || wood, 0.30, 0.53, 0.12, 0.36, 1.06, 0.72)
+      b(steel, 0.40, 0.15, 0, 0.07, 0.05, 0.96)
+    }
+  }
+  if (k === 'Bar Stool') {
+    b(steel, 0, 0.035, 0, 0.52, 0.07, 0.52, cyl)
+    b(steel, 0, 0.43, 0, 0.09, 0.80, 0.09, cyl)
+    b(steel, 0, 0.32, 0, 0.34, 0.04, 0.34, cyl)
+    b(c || '#679d89', 0, 0.87, 0, 0.48, 0.12, 0.48, cyl)
+  }
+  if (k === 'Back Bar') {
+    b(c || wood, 0, 0.44, 0, 0.98, 0.88, 0.72)
+    b(steel, 0, 1.46, -0.30, 0.98, 1.16, 0.06)
+    for (const x of [-0.46, 0.46]) b(c || wood, x, 1.46, 0, 0.06, 1.16, 0.72)
+    for (const y of [0.90, 1.40, 1.90, 2.06]) b(c || oak, 0, y, 0, 1, 0.05, 0.75)
+    for (const y of [0.925, 1.425])
+      for (let i = 0; i < 6; i++) {
+        const x = -0.36 + i * 0.144
+        b(['#3f7766', '#9c784a', '#83a8ad'][i % 3], x, y + 0.14, -0.08, 0.09, 0.28, 0.09, cyl)
+        b(ivory, x, y + 0.315, -0.08, 0.04, 0.07, 0.04, cyl)
+      }
   }
   if (k === 'Wardrobe' || k === 'Fridge') {
     let fridge = k === 'Fridge',

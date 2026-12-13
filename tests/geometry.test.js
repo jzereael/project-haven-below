@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Raycaster, OrthographicCamera } from 'three'
 import { buildModel } from '../src/render/models.js'
-import { size, valid, fitOpening, edgeAt, region, canWalk } from '../src/construction.js'
+import { size, valid, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
 import { fresh, dig } from '../src/excavation.js'
 import { frameBuilder } from '../src/camera.js'
 import { pair, stickVector, twist } from '../src/touch.js'
@@ -165,4 +165,102 @@ test('camera projection keeps the pan target centered horizontally and doubles m
     near(args.pan.clone().project(cam).x, 0)
     assert(cam.position.y > 200)
   }
+})
+
+test('entertainment furniture matches its collision footprint and rotates without clipping', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  for (const k of ['Gaming Rig', 'Curved Gaming Rig', '65-inch TV', 'Steel Bunks', 'Kitchen Cupboard', 'Corner Cupboard', 'Tall Cupboard', 'Bar Counter', 'Corner Bar', 'Bar Stool', 'Back Bar']) {
+    for (const r of [0, 1]) {
+      const o = { k, x: 0, z: 0, r }
+      const box = new Box3().setFromObject(buildModel(o))
+      const extents = box.getSize(new Vector3())
+      const [w, d] = size(o)
+      assert(extents.x <= w + 0.001 && extents.z <= d + 0.001, k)
+      near(box.min.y, 0)
+      assert(box.max.y < 2.8)
+      assert(valid(l, o))
+      l.items.push(o)
+      assert(!valid(l, { ...o }))
+      assert(!canWalk(l, 0, 0, { project: { levels: [l] } }))
+      l.items.pop()
+      assert(valid(l, { ...o, c: '#887766' }))
+    }
+    const item = { k }
+    const lit = buildModel(item, false, { status: new Map([[item, 'Online']]) })
+    const unlit = buildModel(item, false, { status: new Map([[item, 'Needs power']]) })
+    if (['Gaming Rig', 'Curved Gaming Rig', '65-inch TV'].includes(k))
+      assert(lit.children.length > unlit.children.length, k)
+  }
+})
+
+test('mounted screens and cupboards snap to solid walls and do not survive missing support', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  const walls = [-0.5, 0.5].map((x) => ({ k: 'Wall', x, z: -2, r: 0 }))
+  const tv = { k: 'Wall 85-inch TV', x: 0, z: -1.75, r: 0 }
+  assert(!valid(l, tv))
+  l.items.push(...walls)
+  const snapped = snapMounted(l, tv, { x: 0, z: -1.7 })
+  assert.deepEqual(snapped, tv)
+  assert(valid(l, snapped))
+  const model = new Box3().setFromObject(buildModel(snapped))
+  near(model.min.z, -1.93)
+  assert(model.min.y > 1 && model.max.y < 2.8)
+  l.items.push(tv)
+  assert(!valid(l, { ...tv }))
+  l.items.splice(l.items.indexOf(walls[0]), 1)
+  assert(!supportedMount(l, tv))
+  removeUnsupportedMounts(l)
+  assert(!l.items.includes(tv))
+  const cupboard = snapMounted(l, { k: 'Wall Cupboard', r: 0 }, { x: 0.5, z: -1.7 })
+  assert(cupboard)
+  const base = { k: 'Kitchen Cupboard', x: 0.5, z: -1.5, r: 0 }
+  assert(valid(l, base))
+  l.items.push(base)
+  assert(valid(l, cupboard))
+  l.items.push(cupboard)
+  assert(!valid(l, { ...cupboard }))
+  l.items[0].k = 'Door'
+  removeUnsupportedMounts(l)
+  assert(!l.items.includes(cupboard))
+  assert(l.items.includes(base))
+})
+test('modular cupboards and bar counters can meet edge-to-edge', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  for (const k of ['Kitchen Cupboard', 'Bar Counter']) {
+    l.items = [{ k, x: 0, z: 0, r: 0 }]
+    assert(valid(l, { k, x: 1, z: 0, r: 0 }))
+    assert(!valid(l, { k, x: 0.75, z: 0, r: 0 }))
+  }
+})
+
+test('counter snapping and joins follow rotation and disappear after deletion', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  const a = { k: 'Kitchen Cupboard', x: 0, z: 0, r: 0 }
+  l.items.push(a)
+  const b = snapCounter(l, { ...a, x: 1.25 }, { x: 1.24, z: 0.10 })
+  near(b.x, 1)
+  near(b.z, 0)
+  assert(valid(l, b))
+  l.items.push(b)
+  assert.equal(counterConnections(a, l.items).right, true)
+  assert.equal(counterConnections(b, l.items).left, true)
+  const joined = buildModel(a, false, undefined, [], counterConnections(a, l.items))
+  assert(joined.children.length > buildModel(a).children.length)
+  const extents = new Box3().setFromObject(joined).getSize(new Vector3())
+  near(extents.x, 1)
+  assert(extents.z <= 0.751)
+  l.items.pop()
+  assert.equal(counterConnections(a, l.items).right, false)
+  const rotated = { k: 'Bar Counter', x: 0, z: 0, r: 1 }
+  const corner = { k: 'Corner Bar', x: 1, z: 0, r: 0 }
+  l.items = [rotated, corner]
+  assert.equal(counterConnections(rotated, l.items).front, true)
+  assert.equal(counterConnections(corner, l.items).left, true)
+  assert.equal(counterConnections(rotated, [rotated, { ...corner, k: 'Kitchen Cupboard' }]).front, false)
+  assert.equal(counterConnections(rotated, l.items, corner).front, false)
+  assert.deepEqual(counterConnections(rotated, JSON.parse(JSON.stringify([corner]))), counterConnections(rotated, l.items))
 })
