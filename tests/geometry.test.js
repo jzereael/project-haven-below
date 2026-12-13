@@ -166,3 +166,29 @@ test('camera projection keeps the pan target centered horizontally and doubles m
     assert(cam.position.y > 200)
   }
 })
+
+test('entertainment furniture matches its collision footprint and rotates without clipping', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  for (const k of ['Gaming Rig', '85-inch TV']) {
+    for (const r of [0, 1]) {
+      const o = { k, x: 0, z: 0, r }
+      const box = new Box3().setFromObject(buildModel(o))
+      const extents = box.getSize(new Vector3())
+      const [w, d] = size(o)
+      assert(extents.x <= w + 0.001 && extents.z <= d + 0.001, k)
+      near(box.min.y, 0)
+      assert(box.max.y < 2.8)
+      assert(valid(l, o))
+      l.items.push(o)
+      assert(!valid(l, { ...o }))
+      assert(!canWalk(l, 0, 0, { project: { levels: [l] } }))
+      l.items.pop()
+      assert(valid(l, { ...o, c: '#887766' }))
+    }
+    const item = { k }
+    const lit = buildModel(item, false, { status: new Map([[item, 'Online']]) })
+    const unlit = buildModel(item, false, { status: new Map([[item, 'Needs power']]) })
+    assert(lit.children.length > unlit.children.length, k)
+  }
+})
