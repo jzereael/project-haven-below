@@ -6,25 +6,26 @@ const axisOf = (wall) => (wall.r || 0) % 2 ? 'z' : 'x'
 const halfLength = (wall) => wall.wide ? 1 : 0.5
 const close = (a, b) => Math.abs(a - b) < epsilon
 
-export function wallSpan(wall, items, depth, accepts = (o) => o.k === 'Wall') {
+export function wallSpan(wall, items, depth, neighborDepth = () => depth) {
   const axis = axisOf(wall)
   const half = halfLength(wall)
   const extension = (side) => {
     const joint = { x: wall.x, z: wall.z }
     joint[axis] += side * half
-    let straight = false, across = 0
+    let straight = false, across = []
     for (const other of items) {
-      if (other === wall || !accepts(other)) continue
+      if (other === wall || other.k !== 'Wall') continue
       const a = axisOf(other), n = a === 'x' ? 'z' : 'x'
       if (!close(other[n], joint[n]) ||
           !close(Math.abs(other[a] - joint[a]), halfLength(other))) continue
       if (a === axis) straight = true
-      else across++
+      else across.push(other)
     }
-    if (!across) return 0
-    const otherThrough = across > 1
+    if (!across.length) return 0
+    const otherThrough = across.length > 1
     const owns = straight !== otherThrough ? straight : axis === 'x'
-    return owns ? (straight ? 0 : depth / 2) : -depth / 2
+    const reach = Math.max(...across.map(neighborDepth)) / 2
+    return owns && straight ? 0 : owns ? reach : -reach
   }
   const low = extension(-1), high = extension(1)
   // Three.js positive local X points toward negative world Z at r=1.
