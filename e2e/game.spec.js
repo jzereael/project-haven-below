@@ -212,3 +212,39 @@ test('kitchen appliance catalogue renders, places and persists new modular piece
   await choose(page, 'Continue')
   expect((await current(page)).levels[0].items.at(-1).k).toBe('Breakfast Counter')
 })
+
+test('rotate beside an excavation edge adjusts the footprint and is undoable', async ({ page }) => {
+  await start(page)
+  await choose(page, 'Dig entire floor', 'Furnish', 'Sofa')
+  const { width, height } = page.viewportSize()
+  const project = await current(page)
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.05, 120)
+  frameBuilder(cam, project.levels[0], {
+    ...project.view,
+    atTitle: false,
+    compact: false,
+    pan: new Vector3(...project.view.pan),
+    innerWidth: width,
+    innerHeight: height,
+  })
+  const clickWorld = async (x, y, z) => {
+    const p = new Vector3(x, y, z).project(cam)
+    await page.mouse.click((p.x + 1) * width / 2, (1 - p.y) * height / 2)
+  }
+  await clickWorld(0, 0, 4.5)
+  const before = (await current(page)).levels[0].items.at(-1)
+  expect(before).toMatchObject({ k: 'Sofa', r: 0, x: 0, z: 4.5 })
+  await choose(page, 'Select')
+  await clickWorld(before.x, 0.5, before.z)
+  await expect(page.locator('#edit')).toContainText('Sofa')
+  await choose(page, 'Rotate')
+  const after = (await current(page)).levels[0].items.at(-1)
+  expect(after).toMatchObject({ r: 1, x: 0, z: 4 })
+  await choose(page, 'Undo')
+  expect((await current(page)).levels[0].items.at(-1)).toEqual(before)
+  await choose(page, 'Redo')
+  expect((await current(page)).levels[0].items.at(-1)).toEqual(after)
+  await page.reload()
+  await choose(page, 'Continue')
+  expect((await current(page)).levels[0].items.at(-1)).toEqual(after)
+})
