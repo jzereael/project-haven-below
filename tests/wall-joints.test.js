@@ -57,3 +57,14 @@ test('free ends and neighboring doors retain their original opening span', () =>
   const reversed = { ...north, r: 3 }
   near(wallSpan(reversed, [left, reversed], 0.14).center, -0.035)
 })
+
+test('plaster to concrete joints respect unequal trim and core thickness', () => {
+  for (const items of [[left, { ...north, build: 'Concrete' }], [{ ...left, build: 'Concrete' }, north]]) {
+    for (const child of [0, 1, 2]) {
+      const bounds = boxes(items, child)
+      noOverlap(bounds)
+      near(bounds[0].max.x, bounds[1].max.x)
+      near(bounds[0].min.z, bounds[1].max.z)
+    }
+  }
+})
