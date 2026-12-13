@@ -26,6 +26,8 @@ The original source generates the entire model library, terrain, entrance, mater
 - Colors, doors, glazing, equipment switches and power state must affect both the world and inspection. Do not encode gameplay by color alone. Keep the text readouts.
 - The catalog uses the same mesh builder with thumbnail mode, a 192 × 154 studio and an orthographic lens. Thumbnails omit dynamic point lights. The world keeps the nearest eight item lights visible.
 
+The Gaming Rig uses a 1.8 × 0.9 m desk footprint with dual displays, a tower, keyboard and mouse; the 85-inch TV uses a 2 × 0.55 m media cabinet footprint with a 1.882 × 1.059 m screen. Both share the procedural model and thumbnail pipeline. Recoloring changes furniture finishes, not the screen content. Screens and RGB details respond to power.
+
 ## Interface and visual review
 
 Preserve the serif identity, Trebuchet-style controls, Lucide outline icons, subtle shadows, rounded warm panels and safe-area insets. On compact screens the lower catalog scrolls and the View dialog carries camera controls. In short landscape, the category strip moves to the left. Confirm the center of each visible control is tappable.
