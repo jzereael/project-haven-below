@@ -38,6 +38,68 @@ export function overlap(a, b, pad = 0) {
     [u, v] = size(b)
   return Math.abs(a.x - b.x) < (w + u) / 2 + pad - 0.001 && Math.abs(a.z - b.z) < (d + v) / 2 + pad - 0.001
 }
+// Counter joins are derived from positions, not saved flags. Rotating, moving or
+// deleting either piece therefore cannot leave stale connection state.
+function counterFamily(o) {
+  if (['Kitchen Cupboard', 'Corner Cupboard'].includes(o.k)) return 'kitchen'
+  if (['Bar Counter', 'Corner Bar'].includes(o.k)) return 'bar'
+  return null
+}
+const joinEpsilon = 0.001
+export function counterConnections(o, items, ignore = null) {
+  const family = counterFamily(o)
+  const joins = { left: false, right: false, front: false, back: false }
+  if (!family) return joins
+  const r = ((o.r || 0) % 4 + 4) % 4,
+    [w, d] = dims[o.k],
+    cos = [1, 0, -1, 0][r],
+    sin = [0, 1, 0, -1][r]
+  for (const b of items) {
+    if (b === o || b === ignore || counterFamily(b) !== family) continue
+    const dx = b.x - o.x, dz = b.z - o.z,
+      x = dx * cos - dz * sin,
+      z = dx * sin + dz * cos,
+      [bw, bd] = size({ ...b, r: (b.r || 0) - r })
+    const spanX = Math.min(w / 2, x + bw / 2) - Math.max(-w / 2, x - bw / 2),
+      spanZ = Math.min(d / 2, z + bd / 2) - Math.max(-d / 2, z - bd / 2)
+    if (spanZ > joinEpsilon) {
+      if (Math.abs(x - (w + bw) / 2) < joinEpsilon) joins.right = true
+      if (Math.abs(x + (w + bw) / 2) < joinEpsilon) joins.left = true
+    }
+    if (spanX > joinEpsilon) {
+      if (Math.abs(z - (d + bd) / 2) < joinEpsilon) joins.front = true
+      if (Math.abs(z + (d + bd) / 2) < joinEpsilon) joins.back = true
+    }
+  }
+  return joins
+}
+export function snapCounter(L, o, p, moving = null) {
+  const family = counterFamily(o)
+  if (!family) return o
+  const [w, d] = size(o)
+  let best = o, distance = 0.36
+  for (const b of L.items) {
+    if (b === moving || b === o || counterFamily(b) !== family) continue
+    const [bw, bd] = size(b)
+    for (const side of [-1, 1]) {
+      const candidates = []
+      for (const align of [-1, 0, 1]) {
+        candidates.push(
+          { ...o, x: b.x + side * (w + bw) / 2, z: b.z + align * (bd - d) / 2 },
+          { ...o, x: b.x + align * (bw - w) / 2, z: b.z + side * (d + bd) / 2 },
+        )
+      }
+      for (const candidate of candidates) {
+        const error = Math.hypot(candidate.x - p.x, candidate.z - p.z)
+        if (error < distance && valid(L, candidate, moving)) {
+          best = candidate
+          distance = error
+        }
+      }
+    }
+  }
+  return best
+}
 export const wallMounted = (o) => ['Wall 85-inch TV', 'Wall Cupboard'].includes(o.k)
 const lowFurniture = (o) => ['Kitchen Cupboard', 'Corner Cupboard', 'Bar Stool'].includes(o.k)
 const mountOffset = 0.25
