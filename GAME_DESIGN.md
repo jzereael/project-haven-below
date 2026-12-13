@@ -16,6 +16,10 @@ The furniture catalog includes beds, seating, cabinetry, kitchen appliances, a d
 
 The kitchen range, microwave counter, dishwasher, island and breakfast counter share the modular kitchen snap family. Base worktops align at 0.97 m. The built-in oven is a tall cabinet, and the range hood snaps to solid wall support above compatible low furniture. The range and oven use two fictional power units; microwave and hood use one; dishwasher uses one power and one water. All five start switched off, draw only when enabled and supplied, and display their operating state. These are simulated utility loads, not cooking, dishwashing or food-production mechanics.
 
+## Modular living room
+
+Sectional seats, corners and chaise modules snap to adjacent compatible seating. Side arms disappear at connected straight edges and return after removal; explicit corner modules provide perpendicular backrests. Coffee and side tables, gaming and office chairs, floor-standing home theatre speakers and a game-console cabinet are placeable and recolorable. The speaker and console draw one fictional power unit each when enabled. Entertainment playback and sitting animations are not simulated.
+
 ## Services
 
 Live simulation advances in one-second increments. The panel reports rates per ten seconds. New floors connect to shared services. Individual conduit, pipe and duct links can be disconnected. The player can prioritize water, air or lights when demand exceeds production.
