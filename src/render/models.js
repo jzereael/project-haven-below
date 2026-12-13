@@ -55,24 +55,16 @@ export function buildModel(o, thumb = false, flowState, rotors = [], joins = {},
     const metal = openingStyle(o).frame === 'Steel',
       casing = metal ? steel : wood
     if (k === 'Wall') {
-      const span = (depth, accepts) => thumb
+      const span = (depth, neighborDepth) => thumb
         ? { center: 0, length: w }
-        : wallSpan(o, wallItems, depth, accepts)
+        : wallSpan(o, wallItems, depth, neighborDepth)
       const body = span(0.14)
-      b(face, body.center, 1.4, 0, body.length, slab ? 2.8 : 2.52, 0.14)
-      if (!slab) {
-        const moulding = span(0.17, (other) => other.k === 'Wall' &&
-          other.build !== 'Concrete' && other.build !== 'Reinforced')
-        for (const y of [0.07, 2.73]) b(wood, moulding.center, y, 0, moulding.length, 0.14, 0.17)
-        // Preserve the solid core beneath trim where plaster meets a slab.
-        // The moulding and core occupy different heights to avoid top-face z-fighting.
-        const coreLow = body.center - body.length / 2, coreHigh = body.center + body.length / 2
-        const trimLow = moulding.center - moulding.length / 2, trimHigh = moulding.center + moulding.length / 2
-        for (const [lo, hi] of [[coreLow, Math.min(coreHigh, trimLow)], [Math.max(coreLow, trimHigh), coreHigh]]) {
-          if (hi - lo > 1e-6) for (const y of [0.07, 2.73])
-            b(face, (lo + hi) / 2, y, 0, hi - lo, 0.14, 0.14)
-        }
-      } else {
+      b(face, body.center, 1.4, 0, body.length, 2.52, 0.14)
+      const layerDepth = (other) => other.build === 'Concrete' || other.build === 'Reinforced' ? 0.14 : 0.17
+      const depth = layerDepth(o), moulding = span(depth, layerDepth)
+      for (const y of [0.07, 2.73])
+        b(slab ? face : wood, moulding.center, y, 0, moulding.length, 0.14, depth)
+      if (slab) {
         for (const y of [0.92, 1.87]) b('#77807c', 0, y, 0, w, 0.018, 0.144)
         for (const x of [-0.34, 0.34]) for (const y of [0.24, 2.54]) b('#68726f', x, y, 0, 0.035, 0.035, 0.15)
       }
