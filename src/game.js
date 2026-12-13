@@ -101,6 +101,7 @@ import {
   size,
   overlap,
   valid as fits,
+  fitRotation,
   wallMounted,
   snapMounted,
   snapCounter,
@@ -2141,11 +2142,13 @@ function remove(o) {
 }
 function rotate() {
   if (sel && !edge(sel) && sel.k != 'Spawn' && !moving) {
-    let a = { ...sel, r: (sel.r + 1) % 4 }
-    if (!fits(L, a, sel)) return say('Make a little more space')
+    const next = fitRotation(L, sel)
+    if (!next) return say(wallMounted(sel) ? 'Needs a clear supporting wall' : 'Rotation blocked · Try Move')
     record()
-    sel.r = a.r
+    const adjusted = next.x !== sel.x || next.z !== sel.z
+    Object.assign(sel, next)
     refresh()
+    if (adjusted) say('Rotated · Adjusted to fit')
   } else rot = (rot + 1) % 4
 }
 function point(e) {
