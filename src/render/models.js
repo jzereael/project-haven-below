@@ -234,21 +234,40 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     b(steel, 0, 0.845, 0.12, 0.67, 0.05, 0.23)
     for (let j = 0; j < 3; j++) b(ivory, 0, 0.874, 0.05 + j * 0.065, 0.6, 0.01, 0.025)
   }
-  if (k === 'Gaming Rig') {
+  if (k === 'Gaming Rig' || k === 'Curved Gaming Rig') {
     legs(0.78, 0.36, 0.73)
     b(c || oak, 0, 0.77, 0, 1.8, 0.08, 0.9)
     b(steel, 0, 0.66, -0.32, 1.56, 0.08, 0.06)
-    // Dual displays face the same direction as the existing Desk.
-    for (const x of [-0.54, 0.12]) {
-      b(steel, x, 0.98, -0.24, 0.07, 0.34, 0.08)
-      b(dark, x, 1.17, -0.24, 0.64, 0.39, 0.06)
-      b(on ? '#285e78' : '#202a2c', x, 1.17, -0.205, 0.60, 0.35, 0.012)
-      if (on) {
-        for (const i of [0, 1, 2, 3]) {
-          b(i % 2 ? '#77cbd0' : '#a3a1df', x - 0.21 + i * 0.14, 1.12 + i * 0.025, -0.196, 0.10, 0.05, 0.005)
+    if (k === 'Curved Gaming Rig') {
+      // 50-inch, 32:9 panel with a faceted 1500R curve.
+      const radius = 1.5, arc = 1.22, segments = 13, step = arc / radius / segments
+      b(steel, -0.18, 0.98, -0.24, 0.09, 0.34, 0.09)
+      b(dark, -0.18, 0.83, -0.21, 0.38, 0.035, 0.29)
+      for (let i = 0; i < segments; i++) {
+        const angle = (i - (segments - 1) / 2) * step,
+          x = -0.18 + radius * Math.sin(angle),
+          z = -0.25 + radius * (1 - Math.cos(angle))
+        b(dark, x, 1.17, z, arc / segments + 0.004, 0.374, 0.055).rotation.y = -angle
+        b(on ? '#285e78' : '#202a2c', x - 0.032 * Math.sin(angle), 1.17, z + 0.032 * Math.cos(angle),
+          arc / segments + 0.001, 0.344, 0.008).rotation.y = -angle
+        if (on) {
+          b(i % 2 ? '#77cbd0' : '#a3a1df', x - 0.039 * Math.sin(angle), 1.13 + 0.065 * Math.sin(i * 0.65),
+            z + 0.039 * Math.cos(angle), arc / segments * 0.78, 0.045, 0.004).rotation.y = -angle
         }
       }
-      b(dark, x, 0.83, -0.22, 0.21, 0.035, 0.16)
+    } else {
+      // Dual displays face the same direction as the existing Desk.
+      for (const x of [-0.54, 0.12]) {
+        b(steel, x, 0.98, -0.24, 0.07, 0.34, 0.08)
+        b(dark, x, 1.17, -0.24, 0.64, 0.39, 0.06)
+        b(on ? '#285e78' : '#202a2c', x, 1.17, -0.205, 0.60, 0.35, 0.012)
+        if (on) {
+          for (const i of [0, 1, 2, 3]) {
+            b(i % 2 ? '#77cbd0' : '#a3a1df', x - 0.21 + i * 0.14, 1.12 + i * 0.025, -0.196, 0.10, 0.05, 0.005)
+          }
+        }
+        b(dark, x, 0.83, -0.22, 0.21, 0.035, 0.16)
+      }
     }
     // Tower with front intake fans and a contrasting side panel.
     b('#263332', 0.65, 1.08, -0.08, 0.30, 0.54, 0.53)
@@ -265,25 +284,33 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     b('#414d4d', 0.36, 0.824, 0.20, 0.23, 0.025, 0.28)
     b(dark, 0.36, 0.85, 0.20, 0.105, 0.045, 0.16, stone)
   }
-  if (k === '85-inch TV') {
-    // 85-inch diagonal at 16:9: approximately 1.882 × 1.059 metres.
-    b(c || oak, 0, 0.31, 0, 2, 0.50, 0.55)
-    for (const x of [-0.68, 0, 0.68]) {
-      b(c || '#b68b61', x, 0.31, 0.24, 0.61, 0.40, 0.018)
-      b(steel, x, 0.42, 0.26, 0.16, 0.035, 0.03)
+  if (k === '65-inch TV' || k === 'Wall 85-inch TV') {
+    const mounted = k === 'Wall 85-inch TV',
+      w = mounted ? 1.882 : 1.439,
+      h = mounted ? 1.059 : 0.809,
+      y = mounted ? 1.58 : 1.10
+    if (mounted) {
+      b(steel, 0, y, -0.16, 0.52, 0.32, 0.04)
+      for (const x of [-0.16, 0.16]) b(steel, x, y, -0.105, 0.06, 0.26, 0.07)
+    } else {
+      b(c || oak, 0, 0.31, 0, 1.6, 0.50, 0.55)
+      for (const x of [-0.52, 0, 0.52]) {
+        b(c || '#b68b61', x, 0.31, 0.24, 0.47, 0.40, 0.018)
+        b(steel, x, 0.42, 0.26, 0.16, 0.035, 0.03)
+      }
+      for (const x of [-0.64, 0.64])
+        for (const z of [-0.17, 0.17]) b(steel, x, 0.03, z, 0.08, 0.06, 0.08)
+      for (const x of [-0.48, 0.48]) b(steel, x, 0.63, 0, 0.12, 0.14, 0.34)
     }
-    for (const x of [-0.81, 0.81])
-      for (const z of [-0.17, 0.17]) b(steel, x, 0.03, z, 0.08, 0.06, 0.08)
-    for (const x of [-0.65, 0.65]) b(steel, x, 0.61, 0, 0.12, 0.10, 0.34)
-    b('#263332', 0, 1.22, -0.04, 1.93, 1.10, 0.07)
-    b(on ? '#294d61' : '#202a2c', 0, 1.22, 0.002, 1.882, 1.059, 0.012)
+    b(mounted ? c || '#263332' : '#263332', 0, y, -0.04, w + 0.04, h + 0.04, 0.07)
+    b(on ? '#294d61' : '#202a2c', 0, y, 0.002, w, h, 0.012)
     if (on) {
-      b('#608f9b', 0, 1.32, 0.012, 1.70, 0.72, 0.006)
-      b('#426d72', -0.43, 1.12, 0.017, 0.84, 0.32, 0.005)
-      b('#82a18c', 0.43, 1.08, 0.017, 0.84, 0.24, 0.005)
-      b('#d5b87b', -0.55, 1.56, 0.017, 0.15, 0.15, 0.005, cyl).rotation.x = Math.PI / 2
+      b('#608f9b', 0, y + h * 0.1, 0.012, w * 0.90, h * 0.68, 0.006)
+      b('#426d72', -w * 0.23, y - h * 0.1, 0.017, w * 0.45, h * 0.30, 0.005)
+      b('#82a18c', w * 0.23, y - h * 0.14, 0.017, w * 0.45, h * 0.23, 0.005)
+      b('#d5b87b', -w * 0.29, y + h * 0.32, 0.017, 0.12, 0.12, 0.005, cyl).rotation.x = Math.PI / 2
     }
-    b(on ? '#81c9b7' : dark, 0.87, 0.688, 0.005, 0.024, 0.012, 0.012)
+    b(on ? '#81c9b7' : dark, w * 0.46, y - h / 2 - 0.01, 0.005, 0.024, 0.012, 0.012)
   }
   if (k === 'Lounger' || k === 'Ottoman') {
     legs(0.3, 0.25, 0.22)
