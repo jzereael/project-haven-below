@@ -68,3 +68,37 @@ test('plaster to concrete joints respect unequal trim and core thickness', () =>
     }
   }
 })
+
+test('mixed through-wall faces fill each half of T and cross trim without overlap', () => {
+  for (const transpose of [false, true]) for (const swap of [false, true])
+    for (const reverse of [false, true]) for (const cross of [false, true]) {
+      // X owns a cross; transpose only T junctions to exercise the Z owner.
+      if (transpose && cross) continue
+      const transform = (o) => ({
+        ...o,
+        x: transpose ? o.z : o.x,
+        z: transpose ? o.x : o.z,
+        r: (o.r + (transpose ? 1 : 0) + (reverse ? 2 : 0)) % 4,
+      })
+      const items = [
+        { ...left, build: swap ? 'Plaster' : 'Concrete' },
+        { ...right, build: swap ? 'Concrete' : 'Plaster' },
+        north, ...(cross ? [south] : []),
+      ].map(transform)
+      for (const y of [0.07, 2.73]) {
+        const bounds = items.flatMap(o => {
+          const group = buildModel(o, false, undefined, [], {}, items)
+          group.updateMatrixWorld(true)
+          return group.children.filter(c => Math.abs(c.position.y - y) < 1e-6)
+            .map(c => new Box3().setFromObject(c))
+        })
+        noOverlap(bounds)
+        const thinSide = swap ? 1 : -1
+        for (const stemSide of cross ? [-1, 1] : [-1]) {
+          const x = thinSide * 0.04, z = stemSide * 0.0775
+          const point = new Vector3(transpose ? z : x, y, transpose ? x : z)
+          assert(bounds.some(b => b.containsPoint(point)), 'uncovered mixed-material trim')
+        }
+      }
+    }
+})
