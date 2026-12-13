@@ -239,7 +239,7 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     b(c || oak, 0, 0.77, 0, 1.8, 0.08, 0.9)
     b(steel, 0, 0.66, -0.32, 1.56, 0.08, 0.06)
     // Dual displays face the same direction as the existing Desk.
-    for (const x of [-0.42, 0.25]) {
+    for (const x of [-0.54, 0.12]) {
       b(steel, x, 0.98, -0.24, 0.07, 0.34, 0.08)
       b(dark, x, 1.17, -0.24, 0.64, 0.39, 0.06)
       b(on ? '#285e78' : '#202a2c', x, 1.17, -0.205, 0.60, 0.35, 0.012)
@@ -269,8 +269,8 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     // 85-inch diagonal at 16:9: approximately 1.882 × 1.059 metres.
     b(c || oak, 0, 0.31, 0, 2, 0.50, 0.55)
     for (const x of [-0.68, 0, 0.68]) {
-      b(c || '#b68b61', x, 0.31, 0.265, 0.61, 0.40, 0.018)
-      b(steel, x, 0.42, 0.28, 0.16, 0.035, 0.03)
+      b(c || '#b68b61', x, 0.31, 0.24, 0.61, 0.40, 0.018)
+      b(steel, x, 0.42, 0.26, 0.16, 0.035, 0.03)
     }
     for (const x of [-0.81, 0.81])
       for (const z of [-0.17, 0.17]) b(steel, x, 0.03, z, 0.08, 0.06, 0.08)
