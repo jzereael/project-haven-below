@@ -148,6 +148,13 @@ export function snapMounted(L, o, p, hint = null, moving = null) {
 export function removeUnsupportedMounts(L) {
   L.items = L.items.filter((o) => supportedMount(L, o))
 }
+const overheadLights = new Set(['Ceiling', 'Strip', 'Neon', 'Pendant'])
+export function lightClearance(L, o, moving = null) {
+  return !overheadLights.has(o.k) || !L.items.some(
+    (other) => other !== moving && other !== o && overheadLights.has(other.k) &&
+      Math.hypot(other.x - o.x, other.z - o.z) < 0.45,
+  )
+}
 export function valid(L, o, moving = null) {
   let [w, d] = size(o),
     { half, end } = bounds(L)
@@ -160,6 +167,7 @@ export function valid(L, o, moving = null) {
   return (
     clear &&
     supportedMount(L, o) &&
+    lightClearance(L, o, moving) &&
     Math.abs(o.x) + w / 2 <= half + 0.1 &&
     o.z + d / 2 <= end + 0.1 &&
     o.z - d / 2 >= -5.1 &&
