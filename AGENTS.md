@@ -1,6 +1,6 @@
 # Working on Haven Below
 
-The first release goal is parity with the hosted version 8. Gameplay changes stay frozen until the GitHub import, CI, deployment and acceptance checks have succeeded. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for open work.
+The version 8 migration baseline was published, verified in CI and accepted by the owner for continued development on 13 December 2026. Subsequent gameplay releases may proceed on reviewed branches; outstanding physical-device and rollback checks remain follow-up work. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for evidence and limitations.
 
 ## Boundaries
 
