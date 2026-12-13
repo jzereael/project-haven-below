@@ -248,3 +248,24 @@ test('rotate beside an excavation edge adjusts the footprint and is undoable', a
   await choose(page, 'Continue')
   expect((await current(page)).levels[0].items.at(-1)).toEqual(after)
 })
+
+test('joined wall corners render in first person with a production WebGL canvas', async ({ page }, info) => {
+  const fixture = structuredClone(saved)
+  const project = fixture.projects[fixture.slot]
+  project.levels[0].items = [
+    { k: 'Wall', x: -0.5, z: 0, r: 0, build: 'Plaster' },
+    { k: 'Wall', x: -1.5, z: 0, r: 0, build: 'Plaster' },
+    { k: 'Wall', x: 0, z: 0.5, r: 1, build: 'Plaster' },
+    { k: 'Wall', x: 0, z: 1.5, r: 1, build: 'Plaster' },
+  ]
+  project.spawn = { k: 'Spawn', level: 0, x: -0.6, z: -2 }
+  await page.addInitScript((value) => {
+    localStorage.setItem('haven', JSON.stringify(value))
+  }, fixture)
+  await start(page, true)
+  await button(page, 'Explore').press('Enter')
+  await expect(page.locator('#back')).toBeVisible()
+  expect((await current(page)).view.walking).toBe(true)
+  await checkScene(page, info, 'joined-wall-first-person')
+  await capture(page, info, 'joined-wall-first-person')
+})
