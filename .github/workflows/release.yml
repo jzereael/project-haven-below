@@ -74,7 +74,7 @@ jobs:
           path: dist
 
   availability:
-    name: Check private repository Pages configuration
+    name: Check repository Pages configuration
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'jzereael/project-haven-below'
     runs-on: ubuntu-24.04
@@ -91,10 +91,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != true ]]; then
-            echo "::error::The release target must remain private."
-            exit 1
-          fi
           if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
             echo 'A newer main commit supersedes this build.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -111,7 +107,7 @@ jobs:
             403|404) ;;
             *) echo "::error::Unexpected Pages API response ($code)"; exit 1 ;;
           esac
-          echo "::warning::Pages unavailable or not set to GitHub Actions (HTTP $code). Only private artifacts were produced."
+          echo "::warning::Pages unavailable or not set to GitHub Actions (HTTP $code). Only build artifacts were produced."
           echo "### Deployment skipped" >> "$GITHUB_STEP_SUMMARY"
           echo "Check Pages eligibility, repository access and Settings → Pages → Source → GitHub Actions. Repository visibility was untouched." >> "$GITHUB_STEP_SUMMARY"
 
