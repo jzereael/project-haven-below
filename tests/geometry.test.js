@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Raycaster, OrthographicCamera } from 'three'
 import { buildModel } from '../src/render/models.js'
-import { size, valid, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts } from '../src/construction.js'
+import { size, valid, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
 import { fresh, dig } from '../src/excavation.js'
 import { frameBuilder } from '../src/camera.js'
 import { pair, stickVector, twist } from '../src/touch.js'
@@ -234,4 +234,33 @@ test('modular cupboards and bar counters can meet edge-to-edge', () => {
     assert(valid(l, { k, x: 1, z: 0, r: 0 }))
     assert(!valid(l, { k, x: 0.75, z: 0, r: 0 }))
   }
+})
+
+test('counter snapping and joins follow rotation and disappear after deletion', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  const a = { k: 'Kitchen Cupboard', x: 0, z: 0, r: 0 }
+  l.items.push(a)
+  const b = snapCounter(l, { ...a, x: 1.25 }, { x: 1.24, z: 0.10 })
+  near(b.x, 1)
+  near(b.z, 0)
+  assert(valid(l, b))
+  l.items.push(b)
+  assert.equal(counterConnections(a, l.items).right, true)
+  assert.equal(counterConnections(b, l.items).left, true)
+  const joined = buildModel(a, false, undefined, [], counterConnections(a, l.items))
+  assert(joined.children.length > buildModel(a).children.length)
+  const extents = new Box3().setFromObject(joined).getSize(new Vector3())
+  near(extents.x, 1)
+  assert(extents.z <= 0.751)
+  l.items.pop()
+  assert.equal(counterConnections(a, l.items).right, false)
+  const rotated = { k: 'Bar Counter', x: 0, z: 0, r: 1 }
+  const corner = { k: 'Corner Bar', x: 1, z: 0, r: 0 }
+  l.items = [rotated, corner]
+  assert.equal(counterConnections(rotated, l.items).front, true)
+  assert.equal(counterConnections(corner, l.items).left, true)
+  assert.equal(counterConnections(rotated, [rotated, { ...corner, k: 'Kitchen Cupboard' }]).front, false)
+  assert.equal(counterConnections(rotated, l.items, corner).front, false)
+  assert.deepEqual(counterConnections(rotated, JSON.parse(JSON.stringify([corner]))), counterConnections(rotated, l.items))
 })
