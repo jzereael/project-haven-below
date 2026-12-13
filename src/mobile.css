@@ -1,0 +1,281 @@
+:root {
+  --t: max(7px, env(safe-area-inset-top));
+  --b: max(8px, env(safe-area-inset-bottom));
+  --l: max(7px, env(safe-area-inset-left));
+  --r: max(7px, env(safe-area-inset-right));
+}
+body {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button {
+  touch-action: manipulation;
+}
+@media (max-width: 760px), (max-height: 610px), (pointer: coarse) {
+  header {
+    left: var(--l);
+    right: var(--r);
+    top: var(--t);
+  }
+  #brand {
+    font-size: 0;
+    padding: 0;
+    gap: 0;
+  }
+  #brand svg:last-child,
+  #sound,
+  nav.col,
+  #earth,
+  #info {
+    display: none;
+  }
+  .panel {
+    padding: 3px;
+  }
+  header > .row {
+    gap: 5px;
+  }
+  header button,
+  #level button,
+  #edit button {
+    min-height: 42px;
+    min-width: 42px;
+  }
+  header .primary {
+    font-size: 14px;
+    padding: 0 11px;
+    gap: 5px;
+    height: 46px;
+  }
+  #level {
+    left: var(--l);
+    top: calc(var(--t) + 54px);
+    gap: 0;
+  }
+  #level button:last-child {
+    padding: 0 8px;
+  }
+  #meters {
+    display: flex;
+    left: var(--l);
+    right: auto;
+    top: calc(var(--t) + 108px);
+    padding: 2px;
+    transform: none;
+  }
+  #meters button {
+    min-height: 34px;
+    font-size: 11px;
+    padding: 0 6px;
+    gap: 3px;
+  }
+  aside.panel {
+    top: auto;
+    bottom: var(--b);
+    transform: none;
+    left: var(--l);
+    right: var(--r);
+    max-height: none;
+    flex-direction: row;
+    gap: 0;
+    overflow: auto;
+    justify-content: flex-start;
+  }
+  aside button {
+    flex: 1 0 43px;
+    height: 50px;
+    font-size: 10px;
+    gap: 3px;
+    padding: 0;
+  }
+  aside svg {
+    width: 20px;
+    height: 20px;
+  }
+  footer.panel {
+    bottom: calc(var(--b) + 62px);
+    padding: 4px !important;
+    width: calc(100% - var(--l) - var(--r));
+    gap: 4px !important;
+    scrollbar-width: none;
+  }
+  footer button {
+    width: 71px;
+    height: 66px;
+    font-size: 11px;
+    padding: 1px;
+    white-space: normal;
+  }
+  footer img {
+    height: 40px;
+    width: 56px;
+  }
+  #hint {
+    bottom: calc(var(--b) + 143px);
+    max-width: 95vw;
+    padding: 7px 12px;
+    text-align: center;
+    white-space: normal;
+    font-size: 12px;
+  }
+  #edit {
+    bottom: calc(var(--b) + 180px);
+    overflow: auto;
+    max-width: 94vw;
+    justify-content: flex-start;
+    font-size: 12px;
+  }
+  #edit input {
+    min-width: 42px;
+    height: 39px;
+  }
+  main:has(footer[hidden]) #edit {
+    bottom: calc(var(--b) + 101px);
+  }
+  main:has(footer[hidden]) #hint,
+  .surface #hint {
+    bottom: calc(var(--b) + 64px);
+  }
+  #toast {
+    top: 40%;
+  }
+  #touch {
+    display: flex;
+    position: absolute;
+    inset: var(--t) var(--r) var(--b) var(--l);
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    padding: 12px;
+  }
+  #touch button,
+  #stick {
+    pointer-events: auto;
+    touch-action: none;
+    background: #183b35bb;
+    color: white;
+    border: 1px solid #ffffff80;
+    box-shadow: 0 3px 12px #10262033;
+  }
+  #touch button {
+    font-size: 15px;
+    height: 49px;
+    width: 95px;
+    border-radius: 25px;
+  }
+  #back,
+  #touch #pause {
+    top: var(--t);
+    left: var(--l);
+    height: 44px;
+  }
+  #touch #pause {
+    position: absolute;
+    left: auto;
+    right: 0;
+    top: 0;
+  }
+  #stick {
+    border-radius: 50%;
+    width: 124px;
+    height: 124px;
+    display: grid;
+    place-items: center;
+    background: #1a393671;
+  }
+  #stick i {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #fffcebea;
+    box-shadow: 0 2px 10px #13282550;
+    pointer-events: none;
+  }
+  #touch #use.ready,
+  #touch button:active {
+    background: #fff3c8;
+    color: #174337;
+  }
+  #prompt {
+    max-width: 75%;
+    font-size: 12px;
+    padding: 8px 14px;
+  }
+  dialog {
+    max-width: calc(100vw - var(--l) - var(--r));
+    max-height: calc(100dvh - var(--t) - var(--b));
+    overscroll-behavior: contain;
+  }
+  dialog button {
+    min-height: 43px;
+  }
+  dialog input[type='text'] {
+    font-size: 16px;
+  }
+  button:hover {
+    transform: none;
+  }
+}
+@media (max-width: 359px) {
+  #right .panel button {
+    font-size: 0;
+    gap: 0;
+  }
+  #level button {
+    min-width: 39px;
+  }
+  aside button {
+    flex-basis: 41px;
+  }
+}
+@media (max-height: 610px) and (orientation: landscape) {
+  #level {
+    left: 50%;
+    transform: translateX(-50%);
+    top: var(--t);
+  }
+  #level button:last-child,
+  #meters,
+  #hint {
+    display: none;
+  }
+  aside.panel {
+    width: 60px;
+    top: calc(var(--t) + 54px);
+    bottom: var(--b);
+    right: auto;
+    flex-direction: column;
+  }
+  aside button {
+    width: 52px;
+    flex: 1 0 44px;
+  }
+  footer.panel {
+    bottom: var(--b);
+    width: max-content;
+    max-width: calc(100% - var(--l) - var(--r) - 145px);
+  }
+  #edit,
+  main:has(footer[hidden]) #edit {
+    bottom: calc(var(--b) + 82px);
+    right: var(--r);
+    left: auto;
+    transform: none;
+  }
+  #stick {
+    width: 106px;
+    height: 106px;
+  }
+  #prompt {
+    max-width: 44%;
+  }
+}
+@media (max-height: 610px) and (max-width: 625px) {
+  #level {
+    top: calc(var(--t) + 53px);
+    left: auto;
+    right: var(--r);
+    transform: none;
+  }
+}

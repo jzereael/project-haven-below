@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="haven-version" content="__HAVEN_VERSION__" />
+    <title>Haven Below</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/mobile.css" />
+  </head>
+  <body>
+    <div id="shadow"></div>
+    <canvas></canvas>
+    <main>
+      <div class="panel row" id="meters"></div>
+      <header>
+        <div class="row">
+          <div class="panel" id="logo"></div>
+          <div class="panel row" id="history"></div>
+        </div>
+        <div class="row" id="right"></div>
+      </header>
+      <div id="level" class="panel row"></div>
+      <div class="panel row" id="earth"></div>
+      <aside class="panel col"></aside>
+      <nav class="col"></nav>
+      <div id="edit" class="panel row"></div>
+      <div id="hint"></div>
+      <footer class="panel row"></footer>
+      <div id="info" class="row"></div>
+    </main>
+    <div id="walk" hidden>
+      <button class="panel" id="back">Build · B</button>
+      <div id="touch">
+        <button id="pause">Pause</button>
+        <div id="stick" aria-label="Movement joystick"><i></i></div>
+        <div class="col">
+          <button id="jump">Jump</button>
+          <button id="use">Interact</button>
+        </div>
+      </div>
+      <div id="aim"></div>
+      <div id="prompt"></div>
+    </div>
+    <div id="toast"></div>
+    <dialog></dialog>
+    <script type="module" src="./src/game.js"></script>
+  </body>
+</html>

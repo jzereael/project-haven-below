@@ -1,0 +1,131 @@
+/* global window */
+import {
+  test,
+  expect,
+  button,
+  choose,
+  current,
+  readDB,
+  start,
+  checkScene,
+  capture,
+  hitTargets,
+  saved,
+} from './game.js'
+
+test('a new game can dig, fit an entrance, construct, furnish, recolor, undo and unlock B2', async ({
+  page,
+}, info) => {
+  await start(page)
+  await hitTargets(page, ['Explore', 'Game menu', 'Levels', 'Furnish', 'Dig entire floor'])
+  await checkScene(page, info, 'undug')
+  await choose(page, 'Dig entire floor', 'Wall', 'Fit entrance')
+  let data = await current(page)
+  expect(data.levels[0].items.map((o) => o.k)).toEqual(['Wall', 'Door'])
+  await choose(page, 'Room')
+  const { width, height } = page.viewportSize()
+  const center = [width / 2, height / 2]
+  await page.mouse.click(...center)
+  data = await current(page)
+  expect(data.levels[0].items.filter((o) => o.k === 'Door')).toHaveLength(2)
+  expect(Object.keys(data.levels[0].paint)).toHaveLength(12)
+  await choose(page, 'Furnish', 'Chair')
+  await page.mouse.click(...center)
+  const chair = (await current(page)).levels[0].items.at(-1)
+  expect(chair.k).toBe('Chair')
+  await page.mouse.click(...center)
+  await expect(page.locator('#toast')).toContainText('clear, excavated')
+  expect((await current(page)).levels[0].items.filter((o) => o.k === 'Chair')).toHaveLength(1)
+  await choose(page, 'Select')
+  await page.mouse.click(center[0], center[1] - 14)
+  await expect(page.locator('#edit')).toContainText('Chair')
+  const color = page.locator('input[type=color]')
+  await color.fill('#887766')
+  await choose(page, 'Rotate')
+  expect((await current(page)).levels[0].items.at(-1)).toMatchObject({ r: 1, c: '#887766' })
+  await choose(page, 'Undo')
+  expect((await current(page)).levels[0].items.at(-1)).toMatchObject({ r: 0, c: '#887766' })
+  await choose(page, 'Redo', 'Unlock B2')
+  await expect(button(page, 'Levels')).toContainText('Level B2')
+  await choose(page, 'Up a floor', 'Customize entrance', 'Hillside', 'Vault', 'Build B1')
+  expect((await current(page)).entry).toMatchObject({ style: 'Hillside', door: 'Vault' })
+  await page.reload()
+  await choose(page, 'Continue')
+  const restored = await current(page)
+  expect(restored.levels).toHaveLength(2)
+  expect(restored.levels[0].items.at(-1)).toMatchObject({ r: 1, c: '#887766' })
+})
+
+test('original save loads into real 3D, plays in first person and restores independent checkpoints', async ({
+  page,
+}, info) => {
+  await start(page, true)
+  const original = saved.projects[0]
+  expect((await current(page)).levels[0].items).toEqual(original.levels[0].items)
+  await choose(page, 'Furnish')
+  await checkScene(page, info, 'furnished')
+  await capture(page, info, 'haven-builder')
+  const viewport = page.viewportSize()
+  await page.mouse.move(viewport.width / 2, viewport.height / 2)
+  await button(page, 'Explore').press('Enter')
+  await expect(page.locator('#back')).toBeVisible()
+  expect((await current(page)).view.walking).toBe(true)
+  // Chromium can report a synthetic delta while engaging pointer lock. Turn
+  // through the public drag handler to face the lounge from the saved spawn.
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  const facing = (await current(page)).view
+  const radiansPerPixel = (await readDB(page)).sense * 0.0012
+  await page.locator('canvas').dispatchEvent('pointermove', {
+    pointerType: 'mouse',
+    buttons: 1,
+    movementX: Math.round((facing.yaw - (Math.PI + 0.92)) / radiansPerPixel),
+    movementY: Math.round((facing.pitch + 0.27) / radiansPerPixel),
+  })
+  await checkScene(page, info, 'first-person')
+  await capture(page, info, 'haven-explore')
+  await page.keyboard.press('e')
+  await expect(page.locator('#toast')).toContainText('Dining table for four')
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  const initial = (await current(page)).view
+  expect(initial.yaw).toBeCloseTo(Math.PI + 0.92, 2)
+  expect(initial.pitch).toBeCloseTo(-0.27, 2)
+  await page.keyboard.down('w')
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let frames = 0
+        function count() {
+          if (++frames >= 6) resolve()
+          else window.requestAnimationFrame(count)
+        }
+        window.requestAnimationFrame(count)
+      }),
+  )
+  await page.keyboard.up('w')
+  await page.keyboard.press('Control+s')
+  await choose(page, 'New Save', 'Save')
+  expect((await readDB(page)).saves).toHaveLength(saved.saves.length + 1)
+  const moved = (await current(page)).view.pos
+  const dx = moved[0] - initial.pos[0],
+    dz = moved[2] - initial.pos[2]
+  expect(-dx * Math.sin(initial.yaw) - dz * Math.cos(initial.yaw)).toBeGreaterThan(0.02)
+  await page.keyboard.press('b')
+  await expect(button(page, 'Explore')).toBeVisible()
+  await choose(page, 'Game menu', 'Load Game', 'Before migration')
+  const db = await readDB(page)
+  expect(db.projects).toHaveLength(2)
+  expect(db.saves.at(-1)).toEqual(saved.saves[0])
+  expect(db.projects[db.slot].levels[0].items).toEqual(original.levels[0].items)
+  await choose(page, 'Up a floor')
+  await checkScene(page, info, 'surface')
+  await capture(page, info, 'haven-surface')
+})
+
+test('a malformed save is reported and left untouched', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('haven', '{broken'))
+  await page.goto('./')
+  await expect(page.getByRole('alert')).toContainText('Saving is disabled')
+  await choose(page, 'New Game', 'Start Game')
+  await expect(page.getByRole('alert')).toContainText('Could not save')
+  expect(await page.evaluate(() => localStorage.getItem('haven'))).toBe('{broken')
+})

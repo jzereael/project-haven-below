@@ -1,0 +1,193 @@
+import { extraDims } from './systems.js'
+import { bounds, open, covered } from './excavation.js'
+import { moveHall } from './access.js'
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
+  edge = (o) => ['Wall', 'Door', 'Window'].includes(o.k)
+export const dims = {
+  Bed: [1.6, 2.1],
+  Sofa: [2, 0.87],
+  Table: [1.6, 0.9],
+  Chair: [0.52, 0.55],
+  Cabinet: [1.2, 0.6],
+  Stove: [0.8, 0.7],
+  Bench: [1.8, 0.75],
+  Plant: [0.6, 0.6],
+  Bookshelf: [1.25, 0.4],
+  Planter: [1.4, 0.5],
+  Lamp: [0.44, 0.44],
+  Wall: [1, 0.14],
+  Door: [1, 0.14],
+  Window: [1, 0.14],
+}
+Object.assign(dims, extraDims)
+export function size(o) {
+  let [a, b] = o.wide
+    ? [2, 0.14]
+    : dims[o.k] ||
+      {
+        Rug: [2.3, 1.6],
+        Ceiling: [0.44, 0.34],
+        Strip: [1.44, 0.34],
+        Neon: [1.66, 0.38],
+        Pendant: [0.62, 0.62],
+      }[o.k] || [0.1, 0.1]
+  return o.r % 2 ? [b, a] : [a, b]
+}
+export function overlap(a, b, pad = 0) {
+  let [w, d] = size(a),
+    [u, v] = size(b)
+  return Math.abs(a.x - b.x) < (w + u) / 2 + pad - 0.001 && Math.abs(a.z - b.z) < (d + v) / 2 + pad - 0.001
+}
+export function valid(L, o, moving = null) {
+  let [w, d] = size(o),
+    { half, end } = bounds(L)
+  if (o.wide) return [-0.5, 0.5].every((d) => valid(L, { ...o, ...shifted(o, d), wide: false }, moving))
+  let clear = edge(o)
+    ? o.r % 2
+      ? open(L, o.x - 0.5, o.z) || open(L, o.x + 0.5, o.z)
+      : open(L, o.x, o.z - 0.5) || open(L, o.x, o.z + 0.5)
+    : covered(L, o.x - w / 2, o.z - d / 2, o.x + w / 2, o.z + d / 2)
+  return (
+    clear &&
+    Math.abs(o.x) + w / 2 <= half + 0.1 &&
+    o.z + d / 2 <= end + 0.1 &&
+    o.z - d / 2 >= -5.1 &&
+    (edge(o) || !(o.z <= -4.8 && Math.abs(o.x) < 1)) &&
+    (!dims[o.k] ||
+      !L.items.some((b) => b !== moving && b !== o && dims[b.k] && !(edge(b) && edge(o)) && overlap(o, b)))
+  )
+}
+export function canWalk(L, x, z, { project, level = 0, flight = null, surface = false }) {
+  if (surface) {
+    if (Math.abs(x) > 5.74 || Math.abs(z) > 4.72) return false
+    let e = project.entry
+    if (project.network?.solar && x > -5.8 && x < -1.73 && z > -1.34 && z < 2.25) return false
+    if (project.network?.wind && Math.hypot(x - 4, z + 0.95) < 0.66) return false
+    return e.style === 'Manhole' || z > -2.98 || Math.abs(x) > (e.style === 'Hillside' ? 5 : 2.12)
+  }
+  if (z < -4.72) {
+    if (z > -5.24 && z < -4.765 && Math.abs(x) > 0.765) return false
+    if (z <= -5.24 && !moveHall(x, z, level, flight, project.levels.length)) return false
+    if (z <= -5.31) return true
+  } else if (Math.abs(x) > bounds(L).half - 0.26 || z > bounds(L).end - 0.28) return false
+  if (z > -5.235 && !covered(L, x - 0.235, Math.max(-5, z - 0.235), x + 0.235, z + 0.235)) return false
+  return !L.items.some((o) => {
+    if (!dims[o.k] || (o.k == 'Door' && o.on)) return false
+    let [w, d] = size(o)
+    return Math.abs(x - o.x) < w / 2 + 0.235 && Math.abs(z - o.z) < d / 2 + 0.235
+  })
+}
+export function region(L, tool, a, b) {
+  let { half, end } = bounds(L)
+  let x = clamp(Math.floor(Math.min(a.x, b.x)), -half, half - 1),
+    z = clamp(Math.floor(Math.min(a.z, b.z)), -5, end - 1),
+    u = clamp(Math.ceil(Math.max(a.x, b.x)), x + 1, half),
+    v = clamp(Math.ceil(Math.max(a.z, b.z)), z + 1, end)
+  if (tool == 'Room' && u - x == 1 && v - z == 1) {
+    x = clamp(x - 1, -half, half - 4)
+    z = clamp(z - 1, -5, end - 3)
+    u = x + 4
+    v = z + 3
+  }
+  let entry = clamp(-1, x, u - 1)
+  let arr = [],
+    across = Math.abs(a.x - b.x) >= Math.abs(a.z - b.z)
+  if (tool === 'Wall') {
+    if (Math.hypot(a.x - b.x, a.z - b.z) < 0.1)
+      across = Math.abs(a.z - Math.round(a.z)) <= Math.abs(a.x - Math.round(a.x))
+    if (across) z = Math.round(a.z)
+    else x = Math.round(a.x)
+  }
+  if (z === -5) entry = x <= 0 && u > 0 ? 0 : x <= -1 && u > -1 ? -1 : null
+  for (let i = x; i < u; i++)
+    if (tool != 'Wall' || across) {
+      arr.push({ x: i + 0.5, z, r: 0, k: tool == 'Room' && i === entry ? 'Door' : 'Wall' })
+      if (tool == 'Room')
+        arr.push({
+          x: i + 0.5,
+          z: v,
+          r: 0,
+          k: z === -5 && entry === null && i === Math.floor((x + u) / 2) ? 'Door' : 'Wall',
+        })
+    }
+  for (let i = z; i < v; i++)
+    if (tool != 'Wall' || !across) {
+      arr.push({ x, z: i + 0.5, r: 1, k: 'Wall' })
+      if (tool == 'Room') arr.push({ x: u, z: i + 0.5, r: 1, k: 'Wall' })
+    }
+  return { x, z, u, v, arr }
+}
+export function edgeAt(L, x, z, r) {
+  return L.items.find(
+    (o) =>
+      edge(o) &&
+      o.r % 2 === r % 2 &&
+      (r % 2
+        ? o.x === x && Math.abs(o.z - z) < (o.wide ? 1 : 0.5)
+        : o.z === z && Math.abs(o.x - x) < (o.wide ? 1 : 0.5)),
+  )
+}
+function shifted(o, d) {
+  return { x: o.x + (o.r % 2 ? 0 : d), z: o.z + (o.r % 2 ? d : 0), r: o.r }
+}
+function extension(L, o, point) {
+  const axis = o.r % 2 ? 'z' : 'x'
+  const first = point[axis] < o[axis] ? -1 : 1
+  for (const d of [first, -first]) {
+    const p = shifted(o, d),
+      neighbor = edgeAt(L, p.x, p.z, o.r)
+    if (neighbor?.k !== 'Wall') continue
+    const mid = shifted(o, d / 2)
+    if (
+      L.items.some(
+        (b) => edge(b) && b.r % 2 !== o.r % 2 && Math.abs(b.x - mid.x) + Math.abs(b.z - mid.z) === 0.5,
+      )
+    )
+      continue
+    return { mid, neighbor }
+  }
+}
+export function openingStyle(o) {
+  return {
+    wide: !!o.wide,
+    frame: o.frame || (o.build === 'Concrete' || o.build === 'Reinforced' ? 'Steel' : 'Wood'),
+    laminated: !!o.laminated,
+  }
+}
+export function fitOpening(L, o, k, config, p, beforeEdit = () => {}) {
+  if (!o || !edge(o)) return rejected('Tap a wall section first')
+  if (config.wide && o.k !== 'Wall' && o.k !== k && !o.wide)
+    return rejected('Choose a pair of wall sections clear of other openings')
+  const next = { ...o, k, ...config }
+  if (k !== 'Window') delete next.laminated
+  let extra, restore
+  if (config.wide && !o.wide) {
+    const join = extension(L, o, p)
+    if (!join) return rejected('Needs two adjoining wall sections · Keep corners and openings clear')
+    extra = join.neighbor
+    Object.assign(next, join.mid)
+  } else if (!config.wide && o.wide) {
+    const axis = o.r % 2 ? 'z' : 'x',
+      offset = p[axis] < o[axis] ? -0.5 : 0.5
+    Object.assign(next, shifted(o, offset))
+    restore = { ...shifted(o, -offset), k: 'Wall', build: o.build }
+  }
+  if (k !== o.k || config.wide !== !!o.wide) delete next.on
+  if (config.frame !== openingStyle(o).frame || o.k !== k) delete next.c
+  beforeEdit()
+  if (extra) L.items.splice(L.items.indexOf(extra), 1)
+  if (restore) L.items.push(restore)
+  L.items[L.items.indexOf(o)] = next
+  return { item: next }
+}
+function rejected(error) {
+  return { error }
+}
+export function entrancePlan(L) {
+  const cells = [-0.5, 0.5].map((x) => edgeAt(L, x, -5, 0))
+  const hasDoor = cells.some((o) => o?.k === 'Door')
+  const doorIndex = cells[1] ? 0 : 1
+  return cells.flatMap((o, i) =>
+    o ? [] : [{ x: i - 0.5, z: -5, r: 0, k: !hasDoor && i === doorIndex ? 'Door' : 'Wall' }],
+  )
+}

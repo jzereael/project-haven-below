@@ -1,0 +1,168 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Box3, Vector3, Raycaster, OrthographicCamera } from 'three'
+import { buildModel } from '../src/render/models.js'
+import { size, valid, fitOpening, edgeAt, region, canWalk } from '../src/construction.js'
+import { fresh, dig } from '../src/excavation.js'
+import { frameBuilder } from '../src/camera.js'
+import { pair, stickVector, twist } from '../src/touch.js'
+import { equipment, fixtures, domestic } from '../src/systems.js'
+const near = (x, y) => assert(Math.abs(x - y) < 1e-6, `${x} vs ${y}`)
+
+for (const r of [0, 1]) {
+  for (const wide of [false, true]) {
+    test(`visible wall, door and window geometry matches the ${wide ? 2 : 1}m footprint on ${r ? 'Z' : 'X'}`, () => {
+      for (const k of ['Wall', 'Door', 'Window']) {
+        const o = { x: 0, z: 0, k, r, wide, frame: 'Wood' }
+        const model = buildModel(o)
+        const box = new Box3().setFromObject(model)
+        const extents = box.getSize(new Vector3())
+        near(box.min.y, 0)
+        near(box.max.y, 2.8)
+        near(r ? extents.z : extents.x, size(o)[r])
+        assert.equal(model.userData.item, o)
+        const dir = new Vector3(r ? -1 : 0, 0, r ? 0 : -1)
+        const origin = new Vector3(r ? 1 : 0.26, 1.5, r ? 0.26 : 1)
+        const ray = new Raycaster(origin, dir)
+        const blocked = (g) => {
+          g.updateMatrixWorld()
+          return ray.intersectObject(g, true).filter((hit) => hit.object.material.visible).length > 0
+        }
+        assert(blocked(model))
+        if (k === 'Door') assert(!blocked(buildModel({ ...o, on: true })))
+        if (k === 'Window') {
+          for (const laminated of [false, true]) {
+            const glass = buildModel({ ...o, laminated }).children.filter((mesh) => mesh.material.transparent)
+            assert.equal(glass.length, 1)
+            near(glass[0].scale.x, (wide ? 2 : 1) - 0.13)
+            near(glass[0].scale.z, laminated ? 0.086 : 0.04)
+            near(glass[0].material.opacity, laminated ? 0.47 : 0.27)
+          }
+        }
+      }
+    })
+  }
+}
+
+test('all fixture, equipment and domestic catalog entries generate finite meshes, including thumbnails', () => {
+  for (const k of [
+    ...equipment,
+    ...fixtures,
+    ...domestic,
+    'Bed',
+    'Sofa',
+    'Table',
+    'Chair',
+    'Cabinet',
+    'Stove',
+    'Bench',
+    'Plant',
+    'Rug',
+    'Bookshelf',
+    'Planter',
+    'Lamp',
+    'Ceiling',
+    'Strip',
+    'Dig',
+    'Room',
+    'Floor',
+    'Spawn',
+    'Door',
+    'Window',
+    'Wall',
+  ]) {
+    for (const thumb of [true, false]) {
+      const model = buildModel({ k, r: 1 }, thumb)
+      const b = new Box3().setFromObject(model)
+      assert(!b.isEmpty() && [...b.max, ...b.min].every(Number.isFinite), k)
+      if (thumb) assert(!model.children.some((m) => m.isLight))
+    }
+  }
+})
+
+test('a blocked double opening leaves the corner, previous finishes and undo history intact', () => {
+  const l = fresh()
+  l.items = [
+    { x: -0.5, z: 0, k: 'Wall', build: 'Concrete', r: 0 },
+    { x: 0.5, z: 0, k: 'Wall', r: 0 },
+    { x: 0, z: 0.5, k: 'Wall', r: 1 },
+  ]
+  const snapshot = structuredClone(l.items)
+  let recordings = 0
+  const apply = () =>
+    fitOpening(l, l.items[0], 'Door', { wide: true, frame: 'Steel' }, { x: 0, z: 0 }, () => recordings++)
+  assert.match(apply().error, /two adjoining/)
+  assert.deepEqual(l.items, snapshot)
+  assert.equal(recordings, 0)
+  l.items.pop()
+  const door = apply().item
+  assert.equal(recordings, 1)
+  assert.equal(door.build, 'Concrete')
+  assert.equal(edgeAt(l, 0.5, 0, 0), door)
+  assert.equal(edgeAt(l, -0.5, 0, 0), door)
+})
+test('a move may reuse its own footprint but cannot overlap a second object or soil', () => {
+  const l = fresh()
+  dig(l, -2, -2, 3, 2)
+  const bed = { x: 0, z: 0, k: 'Bed', r: 0 }
+  l.items.push(bed, { k: 'Chair', x: 1.5, z: 0, r: 0 })
+  assert(valid(l, { ...bed, x: 0.25 }, bed))
+  assert(!valid(l, { ...bed, x: 0.75 }, bed))
+  assert(!valid(l, { ...bed, z: 1.25 }, bed))
+  assert.equal(region(l, 'Room', { x: 0, z: 0 }, { x: 0.1, z: 0.1 }).arr.length, 14)
+})
+test('surface limits, entrance profile, wind turbine and solar array block first-person travel', () => {
+  const l = fresh(),
+    project = { entry: { style: 'Hillside' }, network: { wind: true, solar: true } }
+  const walk = (x, z) => canWalk(l, x, z, { project, surface: true })
+  assert(walk(0, 0))
+  for (const [x, z] of [
+    [0, -4],
+    [4, -0.95],
+    [-3, 1],
+    [6, 0],
+    [0, 5],
+  ])
+    assert(!walk(x, z))
+  project.entry.style = 'Manhole'
+  assert(walk(0, -4))
+})
+test('joystick dead zone, diagonal saturation, midpoint, minimum pinch distance and angle wrap', () => {
+  assert.deepEqual(stickVector(2, 0, 40), { x: 0, y: 0 })
+  assert.deepEqual(stickVector(0, -100, 40), { x: 0, y: -1 })
+  const v = stickVector(120, 160, 40)
+  near(v.x, 0.6)
+  near(v.y, 0.8)
+  const p = (x, y) => ({ clientX: x, clientY: y })
+  assert.deepEqual(pair([p(30, 50), p(70, 50)]), { clientX: 50, clientY: 50, span: 40, angle: 0 })
+  assert.equal(pair([p(4, 7), p(4, 7)]).span, 12)
+  near(twist(Math.PI - 0.02, -Math.PI + 0.03), 0.05)
+})
+test('camera projection keeps the pan target centered horizontally and doubles magnification', () => {
+  const l = fresh()
+  for (const [innerWidth, innerHeight, compact] of [
+    [1440, 900, false],
+    [390, 844, true],
+    [844, 390, true],
+  ]) {
+    const cam = new OrthographicCamera(-1, 1, 1, -1, 0.05, 120)
+    const args = {
+      innerWidth,
+      innerHeight,
+      compact,
+      top: false,
+      angle: 0.67,
+      surface: false,
+      pan: new Vector3(1, 0, 2),
+      atTitle: false,
+    }
+    frameBuilder(cam, l, { ...args, zoom: 1 })
+    near(args.pan.clone().project(cam).x, 0)
+    const orig = cam.right - cam.left
+    near(orig / (cam.top - cam.bottom), innerWidth / innerHeight)
+    frameBuilder(cam, l, { ...args, zoom: 2, top: true })
+    near(cam.right - cam.left, orig / 2)
+    near(args.pan.clone().project(cam).x, 0)
+    assert(cam.position.y > 200)
+  }
+})
