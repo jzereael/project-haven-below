@@ -22,7 +22,7 @@ The verify script runs lint, Node tests, the Vite production build, the release 
 
 Each browser scenario uses an isolated context. Saved-game tests load a synthetic shelter created through the original game. No real player records are needed. The tests watch uncaught errors, console errors, failed requests, HTTP failures and off-base HTTP requests. They check initialization, decoded catalog images and the release version. A resize forces the normal rendering path, then the test reads RGBA samples from the WebGL 2 buffer in the same animation frame. It requires an intact context, no GL error, a full viewport, over 2.5% visible pixels and more than 80 distinct colors.
 
-The Playwright HTML report is in `playwright-report/`. Machine results, PNGs and failure traces are under `test-results/`. Open them with `npx playwright show-report` or `npx playwright show-trace <trace.zip>`. Keep traces private.
+The Playwright HTML report is in `playwright-report/`. Machine results, PNGs and failure traces are under `test-results/`. Open them with `npx playwright show-report` or `npx playwright show-trace <trace.zip>`. Do not include private data in traces; artifacts in the public repository may be publicly downloadable.
 
 ## Visual parity with the imported game
 
@@ -32,7 +32,7 @@ The release archive includes the exact baseline distribution as a sibling direct
 npm run compare -- ../original/dist
 ```
 
-For a full clone of the private repository, extract the original build into an empty temporary directory first.
+For a full clone of the repository, extract the original build into an empty temporary directory first.
 
 ```sh
 original=$(mktemp -d)
@@ -44,10 +44,10 @@ The comparison validates the four original file digests. It opens both versions 
 
 ## GitHub Actions
 
-1. Confirm `jzereael/project-haven-below` is private and the default branch is `main`. Enable GitHub Actions. The workflow needs no long-lived deployment secret. Keep the repository private if Pages is unavailable.
+1. Confirm the release target is `jzereael/project-haven-below` and the default branch is `main`. The owner has made the repository public for free Pages hosting. Enable GitHub Actions. The workflow needs no long-lived deployment secret.
 2. Review the distribution audience. For a personal repository, a private source can still produce a publicly accessible site. If Pages is eligible and that audience is intended, open **Settings → Pages → Build and deployment → Source → GitHub Actions**. Keep production deployments restricted to main in the `github-pages` environment. Use the existing private origin if access must stay owner-only.
 3. Push main or run **Verify and publish Haven Below** on main. Pull requests run verification without deployment. Consider requiring the verification job for merges. The workflow uses pinned action commits, an npm lockfile, read-only verification and a separate deployment job with Pages and OIDC permissions.
-4. Check the versioned bundle and screenshots. Only the checked distribution enters the Pages package. A preflight checks visibility, current main SHA and Pages configuration. An unavailable or unconfigured Pages API produces a warning and a skipped deployment. A skipped deployment leaves private artifacts and does not count as a live release.
+4. Check the versioned bundle and screenshots. Only the checked distribution enters the Pages package. A preflight checks the current main SHA and Pages configuration. The workflow is restricted to the canonical repository. An unavailable or unconfigured Pages API produces a warning and a skipped deployment. A skipped deployment leaves build artifacts and does not count as a live release.
 5. Check the deployment job and the independent live job. The latter checks HTTPS, project path, version, commit and each file digest, then repeats the browser suite on the returned URL. Inspect failure traces before accepting a release. Artifact retention is 30 days for the distribution and 14 days for browser evidence, subject to account policy.
 
 For independent verification, supply the URL returned by GitHub and the deployed full commit hash from that build.
