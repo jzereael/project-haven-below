@@ -332,6 +332,72 @@ export function buildModel(o, thumb = false, flowState, rotors = []) {
     }
     for (let i = 0; i < 6; i++) b(wood, 0, 0.23 + i * 0.27, 1, 0.99, 0.06, 0.08)
   }
+  if (k === 'Steel Bunks') {
+    for (const x of [-0.53, 0.53])
+      for (const z of [-0.98, 0.98]) b(steel, x, 1.05, z, 0.08, 2.10, 0.08)
+    for (const y of [0.32, 1.48]) {
+      b(steel, 0, y, 0, 1.12, 0.12, 2.04)
+      b(ivory, 0, y + 0.14, 0, 1.01, 0.16, 1.92)
+      b(c || '#679d89', 0, y + 0.24, 0.25, 1.02, 0.06, 1.40)
+      b(ivory, 0, y + 0.26, -0.72, 0.72, 0.12, 0.34)
+    }
+    for (const y of [1.81, 2.02]) {
+      b(steel, -0.53, y, 0, 0.06, 0.06, 2.04)
+      b(steel, 0.53, y, -0.35, 0.06, 0.06, 1.34)
+      for (const z of [-0.98, 0.98]) b(steel, 0, y, z, 1.12, 0.06, 0.06)
+    }
+    for (const x of [0.20, 0.52]) b(steel, x, 0.86, 1, 0.055, 1.72, 0.055)
+    for (let i = 0; i < 6; i++) b(steel, 0.36, 0.22 + i * 0.25, 1, 0.34, 0.05, 0.055)
+  }
+  if (['Kitchen Cupboard', 'Corner Cupboard', 'Tall Cupboard', 'Wall Cupboard'].includes(k)) {
+    const upper = k === 'Wall Cupboard',
+      tall = k === 'Tall Cupboard',
+      corner = k === 'Corner Cupboard',
+      d = upper ? 0.36 : corner ? 1 : 0.75,
+      h = upper ? 0.75 : tall ? 2.18 : 0.91,
+      bottom = upper ? 1.55 : 0,
+      face = c || '#67958b'
+    b(face, 0, bottom + h / 2, -0.02, 0.98, h, d - 0.04)
+    for (const x of [-0.25, 0.25]) {
+      b(face, x, bottom + h / 2, d / 2 - 0.035, 0.47, h - 0.12, 0.038)
+      b(gold, x * 0.30, bottom + (upper ? 0.17 : h * 0.76), d / 2 - 0.009, 0.035, 0.12, 0.018)
+    }
+    if (!upper && !tall) b('#d1cbb8', 0, 0.94, 0, 1, 0.06, d)
+    if (!upper) b(steel, 0, 0.045, 0, 0.96, 0.09, d - 0.06)
+    if (corner) {
+      b(face, 0.465, 0.47, 0, 0.035, 0.78, 0.94)
+      b(gold, 0.487, 0.73, 0.28, 0.018, 0.10, 0.035)
+    }
+  }
+  if (k === 'Bar Counter' || k === 'Corner Bar') {
+    const corner = k === 'Corner Bar'
+    b(c || wood, 0, 0.53, -0.13, 0.96, 1.06, 0.70)
+    b('#d5a46d', 0, 1.09, 0, 1, 0.08, 1)
+    for (const x of [-0.33, 0, 0.33]) b(c || oak, x, 0.52, 0.23, 0.29, 0.80, 0.04)
+    b(steel, 0, 0.15, 0.40, 0.96, 0.05, 0.07)
+    if (corner) {
+      b(c || wood, 0.30, 0.53, 0.12, 0.36, 1.06, 0.72)
+      b(steel, 0.40, 0.15, 0, 0.07, 0.05, 0.96)
+    }
+  }
+  if (k === 'Bar Stool') {
+    b(steel, 0, 0.035, 0, 0.52, 0.07, 0.52, cyl)
+    b(steel, 0, 0.43, 0, 0.09, 0.80, 0.09, cyl)
+    b(steel, 0, 0.32, 0, 0.34, 0.04, 0.34, cyl)
+    b(c || '#679d89', 0, 0.87, 0, 0.48, 0.12, 0.48, cyl)
+  }
+  if (k === 'Back Bar') {
+    b(c || wood, 0, 0.44, 0, 0.98, 0.88, 0.72)
+    b(steel, 0, 1.46, -0.30, 0.98, 1.16, 0.06)
+    for (const x of [-0.46, 0.46]) b(c || wood, x, 1.46, 0, 0.06, 1.16, 0.72)
+    for (const y of [0.90, 1.40, 1.90, 2.06]) b(c || oak, 0, y, 0, 1, 0.05, 0.75)
+    for (const y of [0.925, 1.425])
+      for (let i = 0; i < 6; i++) {
+        const x = -0.36 + i * 0.144
+        b(['#3f7766', '#9c784a', '#83a8ad'][i % 3], x, y + 0.14, -0.08, 0.09, 0.28, 0.09, cyl)
+        b(ivory, x, y + 0.315, -0.08, 0.04, 0.07, 0.04, cyl)
+      }
+  }
   if (k === 'Wardrobe' || k === 'Fridge') {
     let fridge = k === 'Fridge',
       w = fridge ? 0.82 : 1.5,
