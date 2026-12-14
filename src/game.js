@@ -616,7 +616,7 @@ const styles = {
 const floors = { Oak: '#d7a978', Slate: '#7e9290', Stone: '#c3c4b6', Clay: '#cd876b', Moss: '#8da678' }
 let flowState
 let rotors = []
-const model = (item, thumb = false, joins = {}) => buildModel(item, thumb, flowState, rotors, joins)
+const model = (item, thumb = false, joins = {}, wallItems = []) => buildModel(item, thumb, flowState, rotors, joins, wallItems)
 const thumbs = {},
   studio = new T.Scene(),
   lens = new T.OrthographicCamera(-1.25, 1.25, 1, -1, 0.01, 40)
@@ -1491,7 +1491,7 @@ function rebuild() {
   ghost.clear()
   lamps = []
   for (let o of L.items) {
-    let g = model(o, false, counterConnections(o, L.items))
+    let g = model(o, false, counterConnections(o, L.items), L.items)
     world.add(g)
     for (let child of g.children) if (child.isPointLight) lamps.push(child)
   }
