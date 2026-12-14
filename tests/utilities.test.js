@@ -282,3 +282,16 @@ test('wall bathroom fixtures use water only when switched on and supplied', () =
   fixtures[0].on = false
   assert.equal(simulate(p).used, 2)
 })
+
+test('home theatre and console cabinet consume power only when enabled', () => {
+  const speaker = device('Home Theatre Tower'), console = device('Console Cabinet'), source = device('Geothermal')
+  const p = { levels: [{ conduit: true, items: [source, speaker, console] }] }
+  assert.equal(simulate(p).draw, 0)
+  speaker.on = console.on = true
+  assert.equal(simulate(p).draw, 2)
+  assert.equal(simulate(p).status.get(speaker), 'Online')
+  source.on = false
+  assert.equal(simulate(p).status.get(console), 'Needs power')
+  speaker.on = false
+  assert.equal(simulate(p).status.get(speaker), 'Off')
+})

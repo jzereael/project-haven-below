@@ -50,6 +50,15 @@ export const domestic = [
   'Bedside Table',
   'Dresser',
   'Dining Chair',
+  'Sectional Seat',
+  'Sectional Corner',
+  'Sectional Chaise',
+  'Coffee Table',
+  'Side Table',
+  'Gaming Chair',
+  'Office Chair',
+  'Home Theatre Tower',
+  'Console Cabinet',
 ]
 export const extraDims = {
   Pump: [1.12, 0.77],
@@ -93,6 +102,15 @@ export const extraDims = {
   'Bedside Table': [0.5, 0.5],
   'Dresser': [1.2, 0.55],
   'Dining Chair': [0.58, 0.62],
+  'Sectional Seat': [1, 1],
+  'Sectional Corner': [1, 1],
+  'Sectional Chaise': [1, 1.75],
+  'Coffee Table': [1.2, 0.65],
+  'Side Table': [0.5, 0.5],
+  'Gaming Chair': [0.75, 0.75],
+  'Office Chair': [0.7, 0.7],
+  'Home Theatre Tower': [0.38, 0.42],
+  'Console Cabinet': [1.2, 0.55],
   Lantern: [0.4, 0.4],
   Globe: [0.42, 0.42],
   Battery: [1, 0.68],
@@ -150,6 +168,15 @@ export const notes = {
   'Bedside Table': 'Small two-drawer bedside cabinet.',
   'Dresser': 'Six-drawer bedroom dresser.',
   'Dining Chair': 'Upholstered dining chair.',
+  'Sectional Seat': 'Modular armless sofa seat with automatic connections.',
+  'Sectional Corner': 'Corner sofa seat with two backrests.',
+  'Sectional Chaise': 'Extended lounge seat for a sectional sofa.',
+  'Coffee Table': 'Low timber table with a lower shelf.',
+  'Side Table': 'Compact occasional table.',
+  'Gaming Chair': 'High-back swivel gaming chair.',
+  'Office Chair': 'Ergonomic desk chair with mesh back.',
+  'Home Theatre Tower': 'Floor-standing speaker. Uses 1 power when switched on.',
+  'Console Cabinet': 'Media unit with game console and controllers. Uses 1 power when switched on.',
   Battery: 'Stores 12 surplus units for later.',
   Geothermal: 'Produces 8 steady units every 10s.',
   Nuclear: 'Fictional power core. Produces 16 steady units.',
@@ -195,6 +222,8 @@ const watts = {
   '65-inch TV': 1,
   'Wall 85-inch TV': 1,
   Stove: 1,
+  'Home Theatre Tower': 1,
+  'Console Cabinet': 1,
   'Kitchen Range': 2,
   'Built-in Oven': 2,
   'Microwave Counter': 1,
@@ -206,7 +235,7 @@ const watts = {
 }
 const flow = { Sink: 1, Bathtub: 2, Hydroponics: 2, Orchard: 3, Dishwasher: 1, 'Wall Toilet': 1, 'Wall Sink': 1, 'Vanity Sink': 1 }
 export const isDevice = (k) => !!(watts[k] || flow[k] || equipment.includes(k))
-const manualAppliances = new Set(['Stove', 'Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Range Hood', 'Wall Toilet', 'Wall Sink', 'Vanity Sink'])
+const manualAppliances = new Set(['Stove', 'Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Range Hood', 'Wall Toilet', 'Wall Sink', 'Vanity Sink', 'Home Theatre Tower', 'Console Cabinet'])
 export const switched = (o) => o.on ?? !manualAppliances.has(o.k)
 // Live games integrate one second at a time. Rates are per ten seconds.
 export function connectFloors(p) {

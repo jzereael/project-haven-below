@@ -451,3 +451,37 @@ test('a basic furnished bedroom fits without overlapping furniture', () => {
   }
   assert.deepEqual(JSON.parse(JSON.stringify(l)).items, l.items)
 })
+
+test('living-room furniture stays inside rotated footprints and sectional joins update', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  for (const k of ['Sectional Seat', 'Sectional Corner', 'Sectional Chaise', 'Coffee Table', 'Side Table', 'Gaming Chair', 'Office Chair', 'Home Theatre Tower', 'Console Cabinet']) {
+    for (const r of [0, 1, 2, 3]) {
+      const o = { k, x: 0, z: 0, r, c: '#667788' }
+      const box = new Box3().setFromObject(buildModel(o, false, undefined, [], { left: true, right: true }))
+      const extent = box.getSize(new Vector3()), [w, d] = size(o)
+      assert(extent.x <= w + 0.001 && extent.z <= d + 0.001, k)
+      near(box.min.y, 0)
+      assert(box.max.y < 2.8)
+      assert(valid(l, o))
+      l.items.push(o)
+      assert(!valid(l, { ...o }))
+      l.items.pop()
+    }
+  }
+  const a = { k: 'Sectional Seat', x: 0, z: 0, r: 0 }
+  l.items.push(a)
+  const b = snapCounter(l, { k: 'Sectional Corner', x: 1.25, z: 0, r: 0 }, { x: 1.2, z: 0 })
+  near(b.x, 1)
+  assert(valid(l, b))
+  l.items.push(b)
+  assert(counterConnections(a, l.items).right)
+  assert(counterConnections(b, l.items).left)
+  const chaise = snapCounter(l, { k: 'Sectional Chaise', x: -1.25, z: 0, r: 0 }, { x: -1.2, z: 0 })
+  near(chaise.x, -1)
+  assert(valid(l, chaise))
+  assert(counterConnections(chaise, l.items).right)
+  assert(!counterConnections(a, [{ ...b, k: 'Kitchen Cupboard' }]).right)
+  l.items.pop()
+  assert(!counterConnections(a, l.items).right)
+})

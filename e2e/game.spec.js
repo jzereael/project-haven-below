@@ -313,3 +313,23 @@ test('bathroom fixtures mount beside a wall and recreation furniture survives re
   await choose(page, 'Continue')
   expect((await current(page)).levels[0].items).toEqual(items)
 })
+
+test('living room furniture thumbnails and placements persist across reload', async ({ page }, info) => {
+  await start(page)
+  await choose(page, 'Dig entire floor')
+  const { width, height } = page.viewportSize()
+  for (const name of ['Sectional Seat', 'Sectional Corner', 'Sectional Chaise', 'Coffee Table', 'Side Table', 'Gaming Chair', 'Office Chair', 'Home Theatre Tower', 'Console Cabinet']) {
+    await choose(page, 'Furnish')
+    for (let i = 0; i < 8 && !(await button(page, name).count()); i++)
+      await choose(page, 'Next furniture page')
+    await choose(page, name)
+    expect(await button(page, name).locator('img').evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
+    await page.mouse.click(width / 2, height / 2)
+    expect((await current(page)).levels[0].items.at(-1).k).toBe(name)
+    if (name === 'Sectional Chaise' || name === 'Gaming Chair') await checkScene(page, info, name)
+    if (name !== 'Console Cabinet') await choose(page, 'Undo')
+  }
+  await page.reload()
+  await choose(page, 'Continue')
+  expect((await current(page)).levels[0].items.at(-1).k).toBe('Console Cabinet')
+})

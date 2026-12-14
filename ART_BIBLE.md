@@ -30,6 +30,8 @@ Both gaming rigs use a 1.8 × 0.9 m desk, shared RGB tower and peripherals. The 
 
 The kitchen appliance set uses the same metre-scale 1 m cabinet modules, 0.75 m depths and 0.97 m worktop height. The extractor hood is supported by solid walls. Island and breakfast-counter variants use 1 × 1 m footprints. Stainless finishes, dark glazing, brass pulls, sage cabinetry and warm indicators follow the existing palette. Procedural kitchen meshes live in `src/render/kitchen.js` and use the shared primitive cache.
 
+Living-room furniture uses shared procedural primitives in `src/render/living.js`: sage upholstery, timber feet, warm metallic fittings, low tables and dark electronics. Sectional modules use one-metre widths and derive visible joining details from adjacent geometry rather than stored state. Gaming and office chairs use five-spoke caster bases.
+
 ## Interface and visual review
 
 Preserve the serif identity, Trebuchet-style controls, Lucide outline icons, subtle shadows, rounded warm panels and safe-area insets. On compact screens the lower catalog scrolls and the View dialog carries camera controls. In short landscape, the category strip moves to the left. Confirm the center of each visible control is tappable.
