@@ -16,6 +16,10 @@ The furniture catalog includes beds, seating, cabinetry, kitchen appliances, a d
 
 The kitchen range, microwave counter, dishwasher, island and breakfast counter share the modular kitchen snap family. Base worktops align at 0.97 m. The built-in oven is a tall cabinet, and the range hood snaps to solid wall support above compatible low furniture. The range and oven use two fictional power units; microwave and hood use one; dishwasher uses one power and one water. All five start switched off, draw only when enabled and supplied, and display their operating state. These are simulated utility loads, not cooking, dishwashing or food-production mechanics.
 
+## Household interiors and recreation
+
+Wall Toilet, Wall Sink, Vanity Sink, Wall Mirror and Dart Board attach to solid wall support using their own depth-based offsets. The mirror may overlap a sink or vanity vertically; floor fixtures remain subject to normal collisions. Bathroom plumbing devices default off and each uses one fictional water unit while enabled. Single Bed, Bedside Table, Dresser and Dining Chair complement the existing double Bed, Wardrobe, Desk and Table. A billiards table includes felt, six pockets, balls and a cue. Mirrors use stylized glass, and the recreation furniture is decorative at this stage; no billiards or darts minigames yet. Existing saves and original freestanding Sink are unchanged.
+
 ## Modular living room
 
 Sectional seats, corners and chaise modules snap to adjacent compatible seating. Side arms disappear at connected straight edges and return after removal; explicit corner modules provide perpendicular backrests. Coffee and side tables, gaming and office chairs, floor-standing home theatre speakers and a game-console cabinet are placeable and recolorable. The speaker and console draw one fictional power unit each when enabled. Entertainment playback and sitting animations are not simulated.

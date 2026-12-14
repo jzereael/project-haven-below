@@ -265,6 +265,24 @@ test('manual kitchen appliances default off and respect power and water dependen
   assert.equal(simulate(JSON.parse(JSON.stringify(p))).draw, 9)
 })
 
+test('wall bathroom fixtures use water only when switched on and supplied', () => {
+  const fixtures = ['Wall Toilet', 'Wall Sink', 'Vanity Sink'].map(device)
+  const source = device('Geothermal'), pump = device('Pump')
+  const l = { conduit: true, pipe: true, items: [source, pump, ...fixtures] }
+  const p = { levels: [l] }
+  assert.equal(simulate(p).used, 0)
+  for (const o of fixtures) o.on = true
+  const report = simulate(p)
+  assert.equal(report.used, 3)
+  for (const o of fixtures) assert.equal(report.status.get(o), 'Online')
+  l.pipe = false
+  assert.equal(simulate(p).used, 0)
+  assert.equal(simulate(p).status.get(fixtures[0]), 'Install water pipe')
+  l.pipe = true
+  fixtures[0].on = false
+  assert.equal(simulate(p).used, 2)
+})
+
 test('home theatre and console cabinet consume power only when enabled', () => {
   const speaker = device('Home Theatre Tower'), console = device('Console Cabinet'), source = device('Geothermal')
   const p = { levels: [{ conduit: true, items: [source, speaker, console] }] }

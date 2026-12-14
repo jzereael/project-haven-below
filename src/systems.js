@@ -40,6 +40,16 @@ export const domestic = [
   'Range Hood',
   'Kitchen Island',
   'Breakfast Counter',
+  'Wall Toilet',
+  'Wall Sink',
+  'Vanity Sink',
+  'Wall Mirror',
+  'Dart Board',
+  'Billiards Table',
+  'Single Bed',
+  'Bedside Table',
+  'Dresser',
+  'Dining Chair',
   'Sectional Seat',
   'Sectional Corner',
   'Sectional Chaise',
@@ -82,6 +92,16 @@ export const extraDims = {
   'Range Hood': [1, 0.36],
   'Kitchen Island': [1, 1],
   'Breakfast Counter': [1, 1],
+  'Wall Toilet': [0.48, 0.78],
+  'Wall Sink': [0.82, 0.54],
+  'Vanity Sink': [1, 0.65],
+  'Wall Mirror': [0.78, 0.08],
+  'Dart Board': [0.55, 0.1],
+  'Billiards Table': [1.55, 2.75],
+  'Single Bed': [1, 2.1],
+  'Bedside Table': [0.5, 0.5],
+  'Dresser': [1.2, 0.55],
+  'Dining Chair': [0.58, 0.62],
   'Sectional Seat': [1, 1],
   'Sectional Corner': [1, 1],
   'Sectional Chaise': [1, 1.75],
@@ -138,6 +158,16 @@ export const notes = {
   'Range Hood': 'Wall-mounted extractor with task light. Uses 1 power when switched on.',
   'Kitchen Island': 'Freestanding island section with storage and stone worktop.',
   'Breakfast Counter': 'Island counter with seating overhang.',
+  'Wall Toilet': 'Wall-supported toilet. Uses water when enabled.',
+  'Wall Sink': 'Wall-supported ceramic sink. Uses water when enabled.',
+  'Vanity Sink': 'Wall-supported sink with storage cabinet. Uses water when enabled.',
+  'Wall Mirror': 'Framed mirror above the vanity or on a solid wall.',
+  'Dart Board': 'Wall-mounted dart board with concentric scoring rings.',
+  'Billiards Table': 'Full-size recreation table with felt, pockets, balls and cues.',
+  'Single Bed': 'Single bed with timber frame and bedding.',
+  'Bedside Table': 'Small two-drawer bedside cabinet.',
+  'Dresser': 'Six-drawer bedroom dresser.',
+  'Dining Chair': 'Upholstered dining chair.',
   'Sectional Seat': 'Modular armless sofa seat with automatic connections.',
   'Sectional Corner': 'Corner sofa seat with two backrests.',
   'Sectional Chaise': 'Extended lounge seat for a sectional sofa.',
@@ -203,9 +233,9 @@ const watts = {
   Orchard: 4,
   ...Object.fromEntries(fixtures.map((k) => [k, 1])),
 }
-const flow = { Sink: 1, Bathtub: 2, Hydroponics: 2, Orchard: 3, Dishwasher: 1 }
+const flow = { Sink: 1, Bathtub: 2, Hydroponics: 2, Orchard: 3, Dishwasher: 1, 'Wall Toilet': 1, 'Wall Sink': 1, 'Vanity Sink': 1 }
 export const isDevice = (k) => !!(watts[k] || flow[k] || equipment.includes(k))
-const manualAppliances = new Set(['Stove', 'Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Range Hood', 'Home Theatre Tower', 'Console Cabinet'])
+const manualAppliances = new Set(['Stove', 'Kitchen Range', 'Built-in Oven', 'Microwave Counter', 'Dishwasher', 'Range Hood', 'Wall Toilet', 'Wall Sink', 'Vanity Sink', 'Home Theatre Tower', 'Console Cabinet'])
 export const switched = (o) => o.on ?? !manualAppliances.has(o.k)
 // Live games integrate one second at a time. Rates are per ten seconds.
 export function connectFloors(p) {

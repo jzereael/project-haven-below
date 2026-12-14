@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { fixtures, extraDims, switched } from '../systems.js'
 import { buildKitchen } from './kitchen.js'
+import { buildHome } from './home.js'
 import { buildLiving } from './living.js'
 import { openingStyle } from '../construction.js'
+import { wallSpan } from './wall-joints.js'
 import {
   cube,
   stone,
@@ -20,7 +22,7 @@ import {
   trim,
   concrete,
 } from './primitives.js'
-export function buildModel(o, thumb = false, flowState, rotors = [], joins = {}) {
+export function buildModel(o, thumb = false, flowState, rotors = [], joins = {}, wallItems = []) {
   const state = flowState?.status.get(o)
   let on = state ? state === 'Online' : o.on !== false
   let { k, x = 0, z = 0, r = 0, c } = o,
@@ -55,9 +57,20 @@ export function buildModel(o, thumb = false, flowState, rotors = [], joins = {})
     const metal = openingStyle(o).frame === 'Steel',
       casing = metal ? steel : wood
     if (k === 'Wall') {
-      b(face, 0, 1.4, 0, w, 2.8, 0.14)
-      if (!slab) for (const y of [0.07, 2.73]) b(wood, 0, y, 0, w, 0.14, 0.17)
-      else {
+      const span = (depth, neighborDepth) => thumb
+        ? { center: 0, length: w }
+        : wallSpan(o, wallItems, depth, neighborDepth)
+      const body = span(0.14)
+      b(face, body.center, 1.4, 0, body.length, 2.52, 0.14)
+      const layerDepth = (other) => other.build === 'Concrete' || other.build === 'Reinforced' ? 0.14 : 0.17
+      const depth = layerDepth(o), moulding = span(depth, layerDepth)
+      for (const y of [0.07, 2.73])
+        b(slab ? face : wood, moulding.center, y, 0, moulding.length, 0.14, depth)
+      for (const y of [0.07, 2.73]) {
+        for (const patch of moulding.patches || [])
+          b(slab ? face : wood, patch.center, y, patch.offset, patch.length, 0.14, patch.depth)
+      }
+      if (slab) {
         for (const y of [0.92, 1.87]) b('#77807c', 0, y, 0, w, 0.018, 0.144)
         for (const x of [-0.34, 0.34]) for (const y of [0.24, 2.54]) b('#68726f', x, y, 0, 0.035, 0.035, 0.15)
       }
@@ -193,6 +206,7 @@ export function buildModel(o, thumb = false, flowState, rotors = [], joins = {})
     }
   }
   buildKitchen(k, b, c, state ? on : thumb || switched(o), joins)
+  buildHome(k, b, c, state ? on : thumb || switched(o))
   buildLiving(k, b, c, state ? on : thumb || switched(o), joins)
   if (k == 'Stove') {
     b(c || '#607270', 0, 0.47, 0, 0.8, 0.94, 0.7)

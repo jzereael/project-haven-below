@@ -11,13 +11,12 @@ The migration baseline is accepted for continued development. The following chec
 | 5 | Sign off on migration | Confirm the selected live release, exercise a real saved shelter, verify rollback and record remaining device-specific limitations. Run the touch checklist on physical iOS and Android devices. |
 
 ## Current milestone: 0.8.3 living-room expansion
-
-Entertainment, modular kitchen/bar furniture, appliances and Smart Rotation have shipped through v0.8.2. Complete the sectional seating and living-room furniture release, preserving these systems and existing saves. Validate each release through CI, review and the live Pages workflow.
+Entertainment, modular kitchen/bar furniture, appliances, Smart Rotation, wall junction repairs and household bathroom/bedroom/recreation furniture have shipped through v0.8.2. Complete the sectional seating and living-room furniture release, preserving these systems and existing saves. Validate each release through CI, review and the live Pages workflow.
 
 ## Product direction: relaxed creative sandbox
 
 - Keep building, decorating and exploring available without mandatory survival pressure or grinding. Existing utility simulation remains available; future life simulation is optional and pausable.
-- Expand bedroom, bathroom and laundry sets; improve wall junctions, precision placement, materials, lighting, catalogue navigation and mobile ergonomics.
+- Organize furniture by room function and add furnished-room presets, then expand bedroom, bathroom and laundry sets; improve precision placement, materials, lighting and mobile ergonomics.
 - Establish user-controlled save export/import and performance baselines before introducing persistent residents.
 - Introduce one small Sims-inspired activity at a time: sitting, sleeping, reading, cooking, showering and entertainment; then room recognition, a simple resident, pathfinding and queued actions.
 - Add optional comfort, needs, routines and household relationships only after the basic interaction loop is reliable. Never require punitive timers, combat, disasters or death in creative mode.
