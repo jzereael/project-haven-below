@@ -2636,7 +2636,7 @@ function interact() {
     say(focus.k + ' · ' + (flowState.status.get(focus) || (focus.on ? 'Open' : 'Closed')))
   } else if (focus.k === 'Window')
     say(openingStyle(focus).frame + ' frame · ' + (focus.laminated ? 'Reinforced glass' : 'Clear glass'))
-  else say(focus.k + ' · ' + descriptions[focus.k])
+  else say(focus.k + ' · ' + (descriptions[focus.k] || notes[focus.k] || 'Furniture'))
 }
 window.onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS' && !atTitle) {
