@@ -35,3 +35,7 @@ The kitchen appliance set uses the same metre-scale 1 m cabinet modules, 0.75 m 
 Preserve the serif identity, Trebuchet-style controls, Lucide outline icons, subtle shadows, rounded warm panels and safe-area insets. On compact screens the lower catalog scrolls and the View dialog carries camera controls. In short landscape, the category strip moves to the left. Confirm the center of each visible control is tappable.
 
 Review the title, a dug room with openings, the furnished shelter, lit interiors and the surface. Inspect portrait at 390 × 844, landscape at 844 × 390 and desktop at 1440 × 900. Check sight lines, door clearance, visible light states, text clipping and floor controls. Use actual gameplay captures as evidence.
+
+## Household collection
+
+`src/render/home.js` adds ceramic bathroom fixtures with chrome fittings, a stylized reflective-look wall mirror, a ringed dart board, a timber billiards table with felt and six pocket markers, and matching bedroom/dining furniture. Use registered metre-scale footprints and shared primitives. Actual reflection rendering and playable recreation minigames are deferred.
