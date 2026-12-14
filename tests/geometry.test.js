@@ -388,3 +388,66 @@ test('smart rotation shares ceiling light clearance with placement and moving', 
   assert(valid(l, blocked, strip))
   assert.deepEqual(fitRotation(l, strip), blocked)
 })
+
+test('home furniture stays within its registered footprint in all orientations', () => {
+  const names = ['Wall Toilet', 'Wall Sink', 'Vanity Sink', 'Wall Mirror', 'Dart Board', 'Billiards Table', 'Single Bed', 'Bedside Table', 'Dresser', 'Dining Chair']
+  for (const k of names) for (const r of [0, 1, 2, 3]) {
+    const o = { k, x: 0, z: 0, r, c: '#65847d' }
+    const box = new Box3().setFromObject(buildModel(o))
+    const extent = box.getSize(new Vector3()), [w, d] = size(o)
+    assert(extent.x <= w + 0.001 && extent.z <= d + 0.001, k)
+    assert(box.min.y >= -0.001 && box.max.y <= 2.8, k)
+  }
+})
+test('bathroom and recreation mounts require wall support and allow mirrors over sinks', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  for (const r of [0, 1, 2, 3]) {
+    const odd = r % 2, sign = r < 2 ? 1 : -1
+    const wall = { k: 'Wall', x: 0, z: 0, r: odd }
+    const p = { x: odd ? sign * 0.5 : 0, z: odd ? 0 : sign * 0.5 }
+    for (const k of ['Wall Toilet', 'Wall Sink', 'Vanity Sink', 'Wall Mirror', 'Dart Board']) {
+      l.items = [wall]
+      const mount = snapMounted(l, { k, r }, p)
+      assert(mount, k)
+      assert.equal(mount.r, r)
+      const [w, d] = size(mount)
+      near(Math.abs(odd ? mount.x : mount.z), (odd ? w : d) / 2 + 0.07)
+      assert(valid(l, mount))
+      l.items.push(mount)
+      assert(!valid(l, { ...mount }))
+      l.items.shift()
+      assert(!supportedMount(l, mount))
+      removeUnsupportedMounts(l)
+      assert.equal(l.items.length, 0)
+    }
+  }
+  const wall = { k: 'Wall', x: 0.5, z: -2, r: 0 }
+  l.items = [wall]
+  const basin = snapMounted(l, { k: 'Vanity Sink', r: 0 }, { x: 0.5, z: -1.6 })
+  assert(basin)
+  l.items.push(basin)
+  const mirror = snapMounted(l, { k: 'Wall Mirror', r: 0 }, { x: 0.5, z: -1.8 })
+  assert(mirror)
+  assert(valid(l, mirror))
+  assert(new Box3().setFromObject(buildModel(mirror)).min.y > new Box3().setFromObject(buildModel(basin)).max.y)
+  l.items.push(mirror)
+  assert(!valid(l, { ...mirror }))
+  assert(!valid(l, { ...basin, k: 'Wall Toilet', z: -2 + 0.46 }))
+})
+test('a basic furnished bedroom fits without overlapping furniture', () => {
+  const l = fresh()
+  dig(l, -4, -4, 4, 4)
+  for (const o of [
+    { k: 'Single Bed', x: -2.5, z: -1.5, r: 0 },
+    { k: 'Bedside Table', x: -1.5, z: -2.25, r: 0 },
+    { k: 'Dresser', x: 1.5, z: -2.5, r: 0 },
+    { k: 'Desk', x: 1.5, z: 0.25, r: 0 },
+    { k: 'Dining Chair', x: 1.5, z: 1.1, r: 2 },
+    { k: 'Wardrobe', x: -2.5, z: 2.5, r: 0 },
+  ]) {
+    assert(valid(l, o), o.k)
+    l.items.push(o)
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(l)).items, l.items)
+})

@@ -269,3 +269,47 @@ test('joined wall corners render in first person with a production WebGL canvas'
   await checkScene(page, info, 'joined-wall-first-person')
   await capture(page, info, 'joined-wall-first-person')
 })
+
+test('bathroom fixtures mount beside a wall and recreation furniture survives reload', async ({ page }, info) => {
+  const fixture = structuredClone(saved)
+  const project = fixture.projects[fixture.slot]
+  project.levels[0].items = [-1.5, -0.5, 0.5, 1.5].map(x => ({ k: 'Wall', x, z: -2, r: 0 }))
+  project.view = { ...project.view, level: 0, walking: false, surface: false, angle: 0.67, zoom: 1, pan: [0, 0, 0] }
+  await page.addInitScript(value => {
+    if (!localStorage.getItem('haven')) localStorage.setItem('haven', JSON.stringify(value))
+  }, fixture)
+  await start(page, true)
+  // The legacy fixture already has a fully excavated B1; do not dig again.
+  const currentProject = await current(page)
+  const { width, height } = page.viewportSize()
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.05, 120)
+  frameBuilder(cam, currentProject.levels[0], {
+    ...currentProject.view, atTitle: false, compact: false,
+    pan: new Vector3(...currentProject.view.pan), innerWidth: width, innerHeight: height,
+  })
+  const placeAt = async (name, x, z) => {
+    await choose(page, 'Furnish')
+    for (let i = 0; i < 8 && !(await button(page, name).count()); i++) await choose(page, 'Next furniture page')
+    await choose(page, name)
+    expect(await button(page, name).locator('img').evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true)
+    const p = new Vector3(x, 0, z).project(cam)
+    await page.mouse.click((p.x + 1) * width / 2, (1 - p.y) * height / 2)
+    const item = (await current(page)).levels[0].items.at(-1)
+    expect(item.k).toBe(name)
+    return item
+  }
+  const sink = await placeAt('Vanity Sink', -0.5, -1.58)
+  expect(sink.z).toBeCloseTo(-1.605)
+  const mirror = await placeAt('Wall Mirror', -0.5, -1.80)
+  expect(mirror.x).toBeCloseTo(sink.x)
+  expect(mirror.z).toBeCloseTo(-1.89)
+  await placeAt('Wall Toilet', 0.5, -1.54)
+  await placeAt('Dart Board', 1.5, -1.70)
+  await placeAt('Billiards Table', 0, 1.5)
+  await checkScene(page, info, 'bathroom-and-recreation')
+  await capture(page, info, 'bathroom-and-recreation')
+  const items = (await current(page)).levels[0].items
+  await page.reload()
+  await choose(page, 'Continue')
+  expect((await current(page)).levels[0].items).toEqual(items)
+})

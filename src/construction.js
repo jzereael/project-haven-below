@@ -100,17 +100,22 @@ export function snapCounter(L, o, p, moving = null) {
   }
   return best
 }
-export const wallMounted = (o) => ['Wall 85-inch TV', 'Wall Cupboard', 'Range Hood'].includes(o.k)
+const homeMounts = new Set(['Wall Toilet', 'Wall Sink', 'Vanity Sink', 'Wall Mirror', 'Dart Board'])
+export const wallMounted = (o) => homeMounts.has(o.k) || ['Wall 85-inch TV', 'Wall Cupboard', 'Range Hood'].includes(o.k)
 const lowFurniture = (o) => ['Kitchen Cupboard', 'Corner Cupboard', 'Bar Stool', 'Kitchen Range', 'Dishwasher', 'Kitchen Island', 'Breakfast Counter'].includes(o.k)
-const canStack = (mounted, base) => wallMounted(mounted) && (lowFurniture(base) || (mounted.k !== 'Wall 85-inch TV' && base.k === 'Microwave Counter'))
-const mountOffset = 0.25
+function canStack(mounted, base) {
+  if (mounted.k === 'Wall Mirror') return ['Wall Sink', 'Vanity Sink', 'Sink'].includes(base.k)
+  if (homeMounts.has(mounted.k)) return false
+  return wallMounted(mounted) && (lowFurniture(base) || (mounted.k !== 'Wall 85-inch TV' && base.k === 'Microwave Counter'))
+}
+const mountOffset = (o) => homeMounts.has(o.k) ? dims[o.k][1] / 2 + 0.07 : 0.25
 function mountAxes(r) {
   return r % 2 ? ['z', 'x', r === 1 ? 1 : -1] : ['x', 'z', r === 0 ? 1 : -1]
 }
 export function supportedMount(L, o) {
   if (!wallMounted(o)) return true
   const [along, normal, sign] = mountAxes(o.r),
-    wallLine = o[normal] - sign * mountOffset,
+    wallLine = o[normal] - sign * mountOffset(o),
     width = dims[o.k][0],
     end = o[along] + width / 2
   let cursor = o[along] - width / 2
@@ -133,7 +138,7 @@ export function snapMounted(L, o, p, hint = null, moving = null) {
     for (const r of [w.r % 2, w.r % 2 + 2]) {
       const [along, normal, sign] = mountAxes(r)
       for (const delta of [-0.5, -0.25, 0, 0.25, 0.5]) {
-        const candidate = { ...o, r, [along]: w[along] + delta, [normal]: w[normal] + sign * mountOffset }
+        const candidate = { ...o, r, [along]: w[along] + delta, [normal]: w[normal] + sign * mountOffset(o) }
         if (!valid(L, candidate, moving)) continue
         const d = Math.hypot(candidate.x - p.x, candidate.z - p.z) + (r === o.r ? 0 : 0.01)
         if (d < score) {
@@ -229,7 +234,7 @@ export function fitRotation(L, item) {
     add(zs, o.z + (d + bd) / 2, item.z)
     if (wallMounted(item) && o.k === 'Wall') {
       const [, normal, sign] = mountAxes(rotated.r)
-      add(normal === 'x' ? xs : zs, o[normal] + sign * mountOffset, item[normal])
+      add(normal === 'x' ? xs : zs, o[normal] + sign * mountOffset(item), item[normal])
     }
   }
   const candidates = []
