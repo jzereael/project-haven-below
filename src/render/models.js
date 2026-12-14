@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { fixtures, extraDims, switched } from '../systems.js'
 import { buildKitchen } from './kitchen.js'
+import { buildHome } from './home.js'
 import { openingStyle } from '../construction.js'
 import { wallSpan } from './wall-joints.js'
 import {
@@ -204,6 +205,7 @@ export function buildModel(o, thumb = false, flowState, rotors = [], joins = {},
     }
   }
   buildKitchen(k, b, c, state ? on : thumb || switched(o), joins)
+  buildHome(k, b, c, state ? on : thumb || switched(o))
   if (k == 'Stove') {
     b(c || '#607270', 0, 0.47, 0, 0.8, 0.94, 0.7)
     b(dark, 0, 0.42, 0.35, 0.66, 0.53, 0.04)
