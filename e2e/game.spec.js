@@ -274,12 +274,12 @@ test('bathroom fixtures mount beside a wall and recreation furniture survives re
   const fixture = structuredClone(saved)
   const project = fixture.projects[fixture.slot]
   project.levels[0].items = [-1.5, -0.5, 0.5, 1.5].map(x => ({ k: 'Wall', x, z: -2, r: 0 }))
-  project.view = { level: 0, walking: false, surface: false, angle: 0.67, zoom: 1, pan: [0, 0, 0] }
+  project.view = { ...project.view, level: 0, walking: false, surface: false, angle: 0.67, zoom: 1, pan: [0, 0, 0] }
   await page.addInitScript(value => {
     if (!localStorage.getItem('haven')) localStorage.setItem('haven', JSON.stringify(value))
   }, fixture)
   await start(page, true)
-  await choose(page, 'Dig entire floor')
+  // The legacy fixture already has a fully excavated B1; do not dig again.
   const currentProject = await current(page)
   const { width, height } = page.viewportSize()
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0.05, 120)
