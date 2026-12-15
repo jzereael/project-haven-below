@@ -1840,6 +1840,7 @@ function ui() {
           sel
             ? 'Change this section, including its frame.'
             : 'Choose a finish before drawing. Trace an existing wall to upgrade it.',
+          tool === 'Room' && !!roomDraft,
         )
         for (const type of ['Plaster', 'Concrete', 'Reinforced'])
           button(
@@ -2113,8 +2114,8 @@ function design() {
 function magnify(f) {
   goal = clamp(goal * f, 0.55, 5)
 }
-function popup(title, body) {
-  cancelInput()
+function popup(title, body, preserveRoom = false) {
+  cancelInput(preserveRoom)
   menuBack = null
   dlg.classList.remove('design', 'systems', 'menuPage', 'splash')
   dlg.innerHTML = '<h2>' + title + '</h2><p>' + body + '</p>'
@@ -2341,8 +2342,11 @@ function neutral() {
   axis = { x: 0, y: 0 }
   stick.firstElementChild.style.transform = ''
 }
-function cancelInput() {
-  clearRoomDraft()
+function cancelInput(preserveRoom = false) {
+  if (preserveRoom) {
+    roomResizing = false
+    drawRoomDraft(roomDraft)
+  } else clearRoomDraft()
   neutral()
   look = pinch = drag = origin = null
   fingers.clear()
