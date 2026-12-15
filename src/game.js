@@ -1940,7 +1940,7 @@ function ui() {
     const turn = e.querySelector('[aria-label="Rotate"]')
     if (turn && !sel) turn.innerHTML = icon(RotateCw) + 'Rotate'
   }
-  if (tool === 'Room' && touchUI() && !surface && count(L))
+  if (tool === 'Room' && touchUI() && !surface && (roomDraft || count(L)))
     $('#hint').textContent = roomDraft ? roomHint(roomDraft) : 'Tap or hold and drag to plan a room'
   if (surface) $('#hint').textContent = 'Customize the entrance or select B1 to build underground'
 }
@@ -2293,7 +2293,10 @@ function roomHint(p) {
 function drawRoomDraft(p) {
   roomGhost.clear()
   dirty = true
-  if (!p) return
+  if (!p) {
+    if (tool === 'Room' && !surface) $('#hint').textContent = count(L) ? 'Tap or hold and drag to plan a room' : 'Choose Build → Dig to clear space first'
+    return
+  }
   const material = regionError(L, 'Room', p) ? invalidRoomPreview : preview
   mesh(roomGhost, material, (p.x + p.u) / 2, 0.065, (p.z + p.v) / 2, p.u - p.x, 0.04, p.v - p.z)
   for (const a of p.arr) {
@@ -2750,7 +2753,7 @@ window.onkeydown = (e) => {
   } else {
     if (e.code == 'Escape') {
       e.preventDefault()
-      if (roomDraft) {
+      if (roomDraft || drag === 'room') {
         cancelInput()
         ui()
       } else if (moving || drag) {
