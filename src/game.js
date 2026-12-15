@@ -1478,7 +1478,8 @@ function resize() {
   view()
 }
 window.onresize = () => {
-  cancelInput()
+  // Keep a committed room preview across viewport changes; cancel only active input.
+  cancelInput(!!roomDraft)
   resize()
   if (!atTitle && !walking) ui()
 }
