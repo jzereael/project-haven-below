@@ -313,6 +313,46 @@ export function region(L, tool, a, b) {
     }
   return { x, z, u, v, arr }
 }
+// The preview and committed construction share these checks.
+export function regionError(L, tool, { x, z, u, v, arr }) {
+  if (tool !== 'Wall' && !covered(L, x, z, u, v)) return 'Dig the entire area first'
+  if (tool === 'Room' && (u - x < 2 || v - z < 2)) return 'Drag at least two squares in each direction'
+  if (tool !== 'Floor' && arr.some(a => L.items.some(o =>
+    o.wide && o.r % 2 !== a.r % 2 && Math.abs(o.x - a.x) + Math.abs(o.z - a.z) === 0.5
+  ))) return 'Leave the double opening clear'
+  if (tool !== 'Floor' && arr.some(a => !valid(L, a))) return 'Build on dug ground clear of furniture'
+  return null
+}
+// Corner handles sit in the centers of the outermost cells. Dragging any handle
+// keeps its opposite corner fixed; taps elsewhere adjust the nearest corner.
+export function roomCorners({ x, z, u, v }) {
+  return [
+    { x: x + 0.5, z: z + 0.5 }, { x: u - 0.5, z: z + 0.5 },
+    { x: u - 0.5, z: v - 0.5 }, { x: x + 0.5, z: v - 0.5 },
+  ]
+}
+export function roomResizeAnchor(plan, p) {
+  const corners = roomCorners(plan)
+  let nearest = 0
+  for (let i = 1; i < corners.length; i++)
+    if (Math.hypot(corners[i].x - p.x, corners[i].z - p.z) <
+        Math.hypot(corners[nearest].x - p.x, corners[nearest].z - p.z)) nearest = i
+  return corners[(nearest + 2) % 4]
+}
+export function touchRoomPlan(L, anchor, end, resizing = false) {
+  const { half, end: back } = bounds(L)
+  const cell = p => ({
+    x: clamp(Math.floor(p.x), -half, half - 1) + 0.5,
+    z: clamp(Math.floor(p.z), -5, back - 1) + 0.5,
+  })
+  const a = cell(anchor), b = cell(end)
+  // During resizing, prevent collapsing either dimension into one tile.
+  if (resizing) {
+    if (a.x === b.x) b.x += a.x + 1 < half ? 1 : -1
+    if (a.z === b.z) b.z += a.z + 1 < back ? 1 : -1
+  }
+  return region(L, 'Room', a, b)
+}
 export function edgeAt(L, x, z, r) {
   return L.items.find(
     (o) =>
