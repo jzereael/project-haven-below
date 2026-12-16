@@ -1,5 +1,7 @@
 /* global window, requestAnimationFrame */
 import { test, expect, button, choose, current, start, checkScene, capture, hitTargets } from './game.js'
+import { OrthographicCamera, Vector3 } from 'three'
+import { frameBuilder } from '../src/camera.js'
 const portrait = { width: 390, height: 844 }
 const landscape = { width: 844, height: 390 }
 test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 1, viewport: portrait })
@@ -87,4 +89,93 @@ test('native pinch, pan, twist and cancellation never dig, one tap digs once', a
   await dispatch('Start', [160, 415, 1], [230, 415, 2])
   await dispatch('Cancel')
   await expect(page.locator('dialog')).not.toBeVisible()
+})
+
+test('mobile room draft supports hold-drag, corner resizing, cancellation and explicit build', async ({ page }, info) => {
+  await start(page)
+  await choose(page, 'Dig entire floor', 'Room')
+  const dispatch = touch(await page.context().newCDPSession(page))
+  const point = async (x, z) => {
+    const p = await current(page), v = await view(page)
+    const { width, height } = page.viewportSize()
+    const camera = new OrthographicCamera(-1, 1, 1, -1, 0.05, 120)
+    frameBuilder(camera, p.levels[0], {
+      ...v, compact: true, atTitle: false, pan: new Vector3(...v.pan),
+      innerWidth: width, innerHeight: height,
+    })
+    const projected = new Vector3(x, 0, z).project(camera)
+    return [(projected.x + 1) * width / 2, (1 - projected.y) * height / 2]
+  }
+  const baseline = (await current(page)).levels[0]
+  const unchanged = async () => {
+    const floor = (await current(page)).levels[0]
+    expect(floor.items).toEqual(baseline.items)
+    expect(floor.paint).toEqual(baseline.paint)
+  }
+  const a = await point(-2.5, -1.5), b = await point(1.5, 1.5), c = await point(2.5, 2.5)
+  await dispatch('Start', [...a, 1])
+  // Hold long enough to exercise native long-press behavior before dragging.
+  await page.waitForTimeout(650)
+  await dispatch('Move', [...b, 1])
+  await dispatch('End')
+  await expect(page.locator('#room-dimensions')).toHaveText('5 × 4 m')
+  await expect(button(page, 'Confirm room')).toBeEnabled()
+  await unchanged()
+  await dispatch('Start', [...b, 1])
+  await dispatch('Move', [...c, 1])
+  await dispatch('End')
+  await expect(page.locator('#room-dimensions')).toHaveText('6 × 5 m')
+  await unchanged()
+  await dispatch('Start', [...c, 1])
+  await dispatch('Move', [...b, 1])
+  await dispatch('Cancel')
+  await expect(page.locator('#room-dimensions')).toHaveText('6 × 5 m')
+  await unchanged()
+  await button(page, 'Cancel room').tap()
+  await expect(button(page, 'Confirm room')).toHaveCount(0)
+  await unchanged()
+  await page.touchscreen.tap(...a)
+  await expect(page.locator('#room-dimensions')).toHaveText('4 × 3 m')
+  await unchanged()
+  await button(page, 'Wall material').tap()
+  await button(page, 'Cancel').tap()
+  await expect(page.locator('#room-dimensions')).toHaveText('4 × 3 m')
+  await expect(button(page, 'Confirm room')).toBeEnabled()
+  await button(page, 'Wall material').tap()
+  await button(page, 'Concrete').tap()
+  await expect(page.locator('#room-dimensions')).toHaveText('4 × 3 m')
+  await expect(button(page, 'Confirm room')).toBeEnabled()
+  await unchanged()
+  await checkScene(page, info, 'mobile-room-preview')
+  await expect(page.locator('#room-dimensions')).toHaveText('4 × 3 m')
+  await expect(button(page, 'Confirm room')).toBeEnabled()
+  await capture(page, info, 'mobile-room-preview')
+  await button(page, 'Confirm room').tap()
+  await expect(button(page, 'Confirm room')).toHaveCount(0)
+  const built = (await current(page)).levels[0]
+  expect(built.items.filter(o => o.k === 'Door')).toHaveLength(1)
+  expect(built.items.every(o => o.build === 'Concrete')).toBe(true)
+  expect(Object.keys(built.paint)).toHaveLength(12)
+  await button(page, 'Undo').tap()
+  await unchanged()
+  await button(page, 'Redo').tap()
+  expect((await current(page)).levels[0].items).toEqual(built.items)
+  await page.reload()
+  await choose(page, 'Continue')
+  expect((await current(page)).levels[0].items).toEqual(built.items)
+})
+test('touch room preview cannot construct on unexcavated ground or from a two-finger gesture', async ({ page }) => {
+  await start(page)
+  await choose(page, 'Room')
+  await page.touchscreen.tap(195, 421)
+  await expect(button(page, 'Confirm room')).toBeDisabled()
+  await expect(page.locator('#hint')).toContainText('Dig the entire area first')
+  expect((await current(page)).levels[0].items).toEqual([])
+  await button(page, 'Cancel room').tap()
+  const dispatch = touch(await page.context().newCDPSession(page))
+  await dispatch('Start', [160, 415, 1], [230, 415, 2])
+  await dispatch('Move', [140, 420, 1], [260, 450, 2])
+  await dispatch('End')
+  await expect(button(page, 'Confirm room')).toHaveCount(0)
+  expect((await current(page)).levels[0].items).toEqual([])
 })

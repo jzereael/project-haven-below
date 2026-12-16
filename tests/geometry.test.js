@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Raycaster, OrthographicCamera } from 'three'
 import { buildModel } from '../src/render/models.js'
-import { size, valid, lightClearance, fitRotation, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
+import { size, valid, lightClearance, regionError, roomCorners, roomResizeAnchor, touchRoomPlan, fitRotation, fitOpening, edgeAt, region, canWalk, snapMounted, supportedMount, removeUnsupportedMounts, counterConnections, snapCounter } from '../src/construction.js'
 import { fresh, dig } from '../src/excavation.js'
 import { frameBuilder } from '../src/camera.js'
 import { pair, stickVector, twist } from '../src/touch.js'
@@ -484,4 +484,34 @@ test('living-room furniture stays inside rotated footprints and sectional joins 
   assert(!counterConnections(a, [{ ...b, k: 'Kitchen Cupboard' }]).right)
   l.items.pop()
   assert(!counterConnections(a, l.items).right)
+})
+
+test('touch room plans retain exact cell bounds, resize from opposite corners, and share validation', () => {
+  const l = fresh()
+  const a = { x: -2.5, z: -1.5 }, b = { x: 1.5, z: 1.5 }
+  const tap = touchRoomPlan(l, a, a)
+  assert.equal(tap.u - tap.x, 4)
+  assert.equal(tap.v - tap.z, 3)
+  const plan = touchRoomPlan(l, a, b)
+  assert.deepEqual([plan.x, plan.z, plan.u, plan.v], [-3, -2, 2, 2])
+  assert.equal(regionError(l, 'Room', plan), 'Dig the entire area first')
+  dig(l, -6, -5, 6, 5)
+  assert.equal(regionError(l, 'Room', plan), null)
+  assert.deepEqual(roomResizeAnchor(plan, b), a)
+  const resized = touchRoomPlan(l, roomResizeAnchor(plan, b), { x: 2.5, z: 2.5 }, true)
+  assert.deepEqual([resized.x, resized.z, resized.u, resized.v], [-3, -2, 3, 3])
+  for (const corner of roomCorners(plan)) {
+    const anchor = roomResizeAnchor(plan, corner)
+    const same = touchRoomPlan(l, anchor, corner, true)
+    assert.deepEqual(same, plan)
+    const tiny = touchRoomPlan(l, anchor, anchor, true)
+    assert.equal(tiny.u - tiny.x, 2)
+    assert.equal(tiny.v - tiny.z, 2)
+  }
+  const edgePlan = touchRoomPlan(l, a, { x: 100, z: 100 }, true)
+  assert.equal(edgePlan.u, 6)
+  assert.equal(edgePlan.v, 5)
+  l.items.push({ k: 'Sofa', x: -3, z: 0.5, r: 1 })
+  assert.equal(regionError(l, 'Room', plan), 'Build on dug ground clear of furniture')
+  assert.equal(l.items.length, 1)
 })

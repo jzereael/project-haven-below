@@ -973,3 +973,8 @@ dialog.splash {
     font-size: 13px;
   }
 }
+
+/* Persistent touch room controls: avoid compressed confirmation targets. */
+#room-dimensions { white-space: nowrap; padding: 0 6px; font-variant-numeric: tabular-nums; }
+#edit [data-room-draft] { flex-shrink: 0; }
+#edit button[data-room-draft] { min-height: 44px; }

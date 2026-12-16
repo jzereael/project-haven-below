@@ -110,6 +110,10 @@ import {
   removeUnsupportedMounts,
   canWalk as traversable,
   region as footprint,
+  regionError,
+  roomCorners,
+  roomResizeAnchor,
+  touchRoomPlan,
   edgeAt as edgeOn,
   openingStyle,
   fitOpening as replaceOpening,
@@ -1000,9 +1004,12 @@ let angle = 0.67,
   origin,
   drag,
   ghost = new T.Group(),
+  roomGhost = new T.Group(),
+  roomDraft = null,
+  roomResizing = false,
   lastStep = 0,
   top = false
-scene.add(ghost)
+scene.add(ghost, roomGhost)
 db.projects.forEach(migrate)
 if (!count(L)) tool = 'Dig'
 
@@ -1070,6 +1077,7 @@ function commit(action) {
   return false
 }
 function launch(slot) {
+  clearRoomDraft()
   dlg.close()
   menuBack = null
   atTitle = false
@@ -1380,6 +1388,7 @@ function record() {
 }
 function rewind(a, b) {
   if (!a.length) return
+  clearRoomDraft()
   b.push(project)
   project = db.projects[db.slot] = a.pop()
   level = Math.min(level, project.levels.length - 1)
@@ -1469,7 +1478,8 @@ function resize() {
   view()
 }
 window.onresize = () => {
-  cancelInput()
+  // Keep a committed room preview across viewport changes; cancel only active input.
+  cancelInput(!!roomDraft)
   resize()
   if (!atTitle && !walking) ui()
 }
@@ -1519,6 +1529,7 @@ function refresh() {
   ui()
 }
 function choose(c, k = groups[c][0] || c) {
+  clearRoomDraft()
   pageIndex = Math.floor(Math.max(0, groups[c].indexOf(k)) / 7)
   cat = c
   tool = k
@@ -1723,6 +1734,19 @@ function ui() {
   )
     e.scrollLeft = active.offsetLeft - e.clientWidth / 2 + active.offsetWidth / 2
   e = clear('#edit')
+  if (roomDraft && tool === 'Room' && !surface) {
+    const label = document.createElement('span')
+    label.dataset.roomDraft = ''
+    label.id = 'room-dimensions'
+    label.textContent = roomDimensions(roomDraft)
+    e.append(label)
+    const build = button(e, 'Confirm room', Hammer, confirmRoom, 'Build room')
+    build.dataset.roomDraft = ''
+    build.className = 'primary'
+    build.disabled = !!regionError(L, 'Room', roomDraft)
+    const cancel = button(e, 'Cancel room', null, () => { clearRoomDraft(); ui() }, 'Cancel')
+    cancel.dataset.roomDraft = ''
+  }
   if (tool == 'Dig') {
     let { half, end, width, depth } = bounds(L)
     button(
@@ -1817,6 +1841,7 @@ function ui() {
           sel
             ? 'Change this section, including its frame.'
             : 'Choose a finish before drawing. Trace an existing wall to upgrade it.',
+          tool === 'Room' && !!roomDraft,
         )
         for (const type of ['Plaster', 'Concrete', 'Reinforced'])
           button(
@@ -1917,9 +1942,12 @@ function ui() {
     const turn = e.querySelector('[aria-label="Rotate"]')
     if (turn && !sel) turn.innerHTML = icon(RotateCw) + 'Rotate'
   }
+  if (tool === 'Room' && touchUI() && !surface && (roomDraft || count(L)))
+    $('#hint').textContent = roomDraft ? roomHint(roomDraft) : 'Tap or hold and drag to plan a room'
   if (surface) $('#hint').textContent = 'Customize the entrance or select B1 to build underground'
 }
 function setFloor(i) {
+  clearRoomDraft()
   surface = i < 0
   level = Math.max(i, 0)
   sel = moving = null
@@ -1953,6 +1981,7 @@ function nextFloor() {
 }
 function grow() {
   if (L.growth >= MAX_GROWTH) return say('Maximum floor size reached')
+  clearRoomDraft()
   record()
   expand(L)
   pan.set(0, 0, 0)
@@ -2086,8 +2115,8 @@ function design() {
 function magnify(f) {
   goal = clamp(goal * f, 0.55, 5)
 }
-function popup(title, body) {
-  cancelInput()
+function popup(title, body, preserveRoom = false) {
+  cancelInput(preserveRoom)
   menuBack = null
   dlg.classList.remove('design', 'systems', 'menuPage', 'splash')
   dlg.innerHTML = '<h2>' + title + '</h2><p>' + body + '</p>'
@@ -2189,7 +2218,7 @@ function fitEntrance() {
   refresh()
   say('Entrance fitted · ' + wallBuild)
 }
-function place(p) {
+function place(p, plan = null) {
   if (tool === 'Dig') {
     let { x, z, u, v } = region(origin, p)
     return excavate(x, z, u, v)
@@ -2225,19 +2254,10 @@ function place(p) {
     project.spawn = { k: 'Spawn', level, x: p.x, z: p.z }
   } else if (['Door', 'Window'].includes(tool)) return fitOpening(o, tool, styles[tool], p)
   else {
-    let { x, z, u, v, arr } = region(origin, p)
-    if (tool !== 'Wall' && !covered(L, x, z, u, v)) return say('Dig the entire area first')
-    if (tool == 'Room' && (u - x < 2 || v - z < 2)) return say('Drag at least two squares in each direction')
-    if (
-      tool !== 'Floor' &&
-      arr.some((a) =>
-        L.items.some(
-          (o) => o.wide && o.r % 2 !== a.r % 2 && Math.abs(o.x - a.x) + Math.abs(o.z - a.z) === 0.5,
-        ),
-      )
-    )
-      return say('Leave the double opening clear')
-    if (tool != 'Floor' && arr.some((a) => !valid(a))) return say('Build on dug ground clear of furniture')
+    const draft = plan || region(origin, p)
+    const { x, z, u, v, arr } = draft
+    const error = regionError(L, tool, draft)
+    if (error) return say(error)
     record()
     if (tool != 'Wall')
       for (let i = x; i < u; i++) for (let j = z; j < v; j++) L.paint[[i + 0.5, j + 0.5]] = finish
@@ -2262,6 +2282,53 @@ const preview = new T.MeshBasicMaterial({
   opacity: 0.46,
   depthWrite: false,
 })
+const invalidRoomPreview = new T.MeshBasicMaterial({
+  color: 0xd86455, transparent: true, opacity: 0.46, depthWrite: false,
+})
+const roomHandle = new T.MeshBasicMaterial({ color: 0xefffea, depthTest: false })
+function roomDimensions(p) {
+  return (p.u - p.x) + ' × ' + (p.v - p.z) + ' m'
+}
+function roomHint(p) {
+  return roomDimensions(p) + ' · ' + (regionError(L, 'Room', p) || 'Drag a corner or tap to resize')
+}
+function drawRoomDraft(p) {
+  roomGhost.clear()
+  dirty = true
+  if (!p) {
+    if (tool === 'Room' && !surface) $('#hint').textContent = count(L) ? 'Tap or hold and drag to plan a room' : 'Choose Build → Dig to clear space first'
+    return
+  }
+  const material = regionError(L, 'Room', p) ? invalidRoomPreview : preview
+  mesh(roomGhost, material, (p.x + p.u) / 2, 0.065, (p.z + p.v) / 2, p.u - p.x, 0.04, p.v - p.z)
+  for (const a of p.arr) {
+    const [w, d] = size(a)
+    mesh(roomGhost, material, a.x, 0.15, a.z, w, 0.24, d)
+  }
+  for (const corner of roomCorners(p)) {
+    const handle = mesh(roomGhost, roomHandle, corner.x, 0.24, corner.z, 0.44, 0.12, 0.44)
+    handle.renderOrder = 10
+  }
+  $('#hint').textContent = roomHint(p)
+  const label = $('#room-dimensions')
+  if (label) label.textContent = roomDimensions(p)
+}
+function clearRoomDraft() {
+  roomDraft = null
+  roomResizing = false
+  roomGhost.clear()
+  for (const el of document.querySelectorAll('[data-room-draft]')) el.remove()
+  dirty = true
+}
+function confirmRoom() {
+  if (!roomDraft || tool !== 'Room' || surface || walking || drag) return
+  const error = regionError(L, 'Room', roomDraft)
+  if (error) return say(error)
+  const plan = roomDraft
+  clearRoomDraft()
+  place(null, plan)
+  say('Room built · ' + roomDimensions(plan))
+}
 canvas.oncontextmenu = (e) => e.preventDefault()
 const fingers = new Map(),
   stick = $('#stick')
@@ -2276,7 +2343,11 @@ function neutral() {
   axis = { x: 0, y: 0 }
   stick.firstElementChild.style.transform = ''
 }
-function cancelInput() {
+function cancelInput(preserveRoom = false) {
+  if (preserveRoom) {
+    roomResizing = false
+    drawRoomDraft(roomDraft)
+  } else clearRoomDraft()
   neutral()
   look = pinch = drag = origin = null
   fingers.clear()
@@ -2342,6 +2413,7 @@ canvas.onpointerdown = (e) => {
     if (fingers.size > 1) {
       origin = null
       drag = 'camera'
+      drawRoomDraft(roomDraft)
       ghost.clear()
       dirty = true
       pinch = pair([...fingers.values()])
@@ -2358,6 +2430,13 @@ canvas.onpointerdown = (e) => {
   drag = e.button !== 0 || keys.Space ? 'pan' : 'draw'
   if (Math.abs(origin.x) > bounds(L).half + 0.06 || origin.z < -5.06 || origin.z > bounds(L).end + 0.06)
     drag = hit() && ['Select', 'Erase', 'Door', 'Window'].includes(tool) ? 'draw' : 'pan'
+  if (touch && tool === 'Room' && drag === 'draw' && !surface) {
+    drag = 'room'
+    roomResizing = !!roomDraft
+    const p = origin
+    if (roomDraft) origin = roomResizeAnchor(roomDraft, p)
+    drawRoomDraft(touchRoomPlan(L, origin, p, roomResizing))
+  }
 }
 canvas.onpointermove = (e) => {
   if (atTitle || paused || dlg.open) return
@@ -2385,6 +2464,10 @@ canvas.onpointermove = (e) => {
   }
   if (surface && drag !== 'pan') return
   let p = point(e)
+  if (drag === 'room') {
+    drawRoomDraft(touchRoomPlan(L, origin, p, roomResizing))
+    return
+  }
   ghost.clear()
   dirty = true
   if (drag == 'pan') {
@@ -2421,12 +2504,22 @@ function finishPointer(e, cancel = false) {
       return
     }
   }
+  const roomGesture = drag === 'room'
   if (!cancel && !dlg.open && !atTitle) {
-    if (drag === 'draw') place(point(e))
+    if (roomGesture) roomDraft = touchRoomPlan(L, origin, point(e), roomResizing)
+    else if (drag === 'draw') {
+      clearRoomDraft()
+      place(point(e))
+    }
     else if (drag === 'entrance') design()
   }
   pinch = drag = origin = null
+  roomResizing = false
   ghost.clear()
+  if (roomGesture || roomDraft) {
+    drawRoomDraft(roomDraft)
+    ui()
+  }
   dirty = true
 }
 canvas.onpointerup = (e) => finishPointer(e)
@@ -2494,6 +2587,7 @@ function fade() {
 }
 let buildLevel, buildSurfaceMode
 function enter() {
+  clearRoomDraft()
   keys = {}
   buildLevel = level
   buildSurfaceMode = surface
@@ -2664,7 +2758,10 @@ window.onkeydown = (e) => {
   } else {
     if (e.code == 'Escape') {
       e.preventDefault()
-      if (moving || drag) {
+      if (roomDraft || drag === 'room') {
+        cancelInput()
+        ui()
+      } else if (moving || drag) {
         origin = drag = null
         choose('Select')
       } else gameMenu()
