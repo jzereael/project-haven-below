@@ -273,12 +273,44 @@ export function canWalk(L, x, z, { project, level = 0, flight = null, surface = 
     return Math.abs(x - o.x) < w / 2 + 0.235 && Math.abs(z - o.z) < d / 2 + 0.235
   })
 }
-export function region(L, tool, a, b) {
-  let { half, end } = bounds(L)
-  let x = clamp(Math.floor(Math.min(a.x, b.x)), -half, half - 1),
+function gridRectangle(L, a, b) {
+  const { half, end } = bounds(L)
+  const x = clamp(Math.floor(Math.min(a.x, b.x)), -half, half - 1),
     z = clamp(Math.floor(Math.min(a.z, b.z)), -5, end - 1),
     u = clamp(Math.ceil(Math.max(a.x, b.x)), x + 1, half),
     v = clamp(Math.ceil(Math.max(a.z, b.z)), z + 1, end)
+  return { x, z, u, v }
+}
+
+// Include partially intersecting items, including walls along the selection
+// boundary. Check mount support against the remaining walls without mutation.
+export function erasePlan(L, a, b, spawn = null) {
+  const { x, z, u, v } = gridRectangle(L, a, b)
+  const selected = new Set(L.items.filter(o => {
+    const [w, d] = size(o)
+    return o.x + w / 2 > x && o.x - w / 2 < u &&
+      o.z + d / 2 > z && o.z - d / 2 < v
+  }))
+  if ([...selected].some(edge)) {
+    const remaining = { ...L, items: L.items.filter(o => !selected.has(o)) }
+    for (const o of remaining.items)
+      if (!supportedMount(remaining, o)) selected.add(o)
+  }
+  const paint = []
+  for (let i = x; i < u; i++)
+    for (let j = z; j < v; j++) {
+      const key = [i + 0.5, j + 0.5].join(',')
+      if (Object.hasOwn(L.paint, key)) paint.push(key)
+    }
+  return {
+    x, z, u, v, items: L.items.filter(o => selected.has(o)), paint,
+    spawn: !!spawn && spawn.x >= x && spawn.x < u && spawn.z >= z && spawn.z < v,
+  }
+}
+
+export function region(L, tool, a, b) {
+  const { half, end } = bounds(L)
+  let { x, z, u, v } = gridRectangle(L, a, b)
   if (tool == 'Room' && u - x == 1 && v - z == 1) {
     x = clamp(x - 1, -half, half - 4)
     z = clamp(z - 1, -5, end - 3)
