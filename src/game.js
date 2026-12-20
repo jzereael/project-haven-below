@@ -111,6 +111,7 @@ import {
   canWalk as traversable,
   region as footprint,
   regionError,
+  erasePlan,
   roomCorners,
   roomResizeAnchor,
   touchRoomPlan,
@@ -1230,7 +1231,7 @@ function helpMenu(back) {
   menuPage('How to play', back)
   dlg.insertAdjacentHTML(
     'beforeend',
-    '<p><b>Build</b> · Drag Dig from the gold markers, then place rooms and furnishings. Dig both gold tiles and choose Wall → Fit entrance for a door and wall. Choose the wall material to add concrete or reinforcement. Use the options above Door or Window to change width, frame and glazing. Dig 12 m² to unlock another basement. On touchscreens, pinch to zoom, slide two fingers to pan or twist to rotate. Tap View for camera controls. On desktop use R to rotate, right-drag to pan and scroll to zoom.</p><p><b>Systems</b> · Place a generator, pump and ventilator. Every floor connects automatically. Add batteries and cisterns to buffer shortages. Tap Systems to inspect demand or disconnect a floor.</p><p><b>Explore</b> · Walk with WASD, look with the mouse, interact with E and return with B. On touchscreens, use the left stick to walk and swipe to look. Tap Jump or Interact.</p><p><b>Menu</b> · Press Esc or tap the menu icon. Ctrl / ⌘ + S opens Save Game. Your saves stay in this browser.</p>',
+    '<p><b>Build</b> · Drag Dig from the gold markers, then place rooms and furnishings. Dig both gold tiles and choose Wall → Fit entrance for a door and wall. Choose the wall material to add concrete or reinforcement. Use the options above Door or Window to change width, frame and glazing. Dig 12 m² to unlock another basement. On touchscreens, pinch to zoom, slide two fingers to pan or twist to rotate. Tap View for camera controls. On desktop use M to move, V to select, X to erase, G to dig, T for Room, W for Wall, F for Floor and R to rotate. With Erase active, Shift + drag removes an entire area. Right-drag pans and scroll zooms.</p><p><b>Systems</b> · Place a generator, pump and ventilator. Every floor connects automatically. Add batteries and cisterns to buffer shortages. Tap Systems to inspect demand or disconnect a floor.</p><p><b>Explore</b> · Walk with WASD, look with the mouse, interact with E and return with B. On touchscreens, use the left stick to walk and swipe to look. Tap Jump or Interact.</p><p><b>Menu</b> · Press Esc or tap the menu icon. Ctrl / ⌘ + S opens Save Game. Your saves stay in this browser.</p>',
   )
   menuItem('Back', ArrowLeft, back)
 }
@@ -1388,7 +1389,7 @@ function record() {
 }
 function rewind(a, b) {
   if (!a.length) return
-  clearRoomDraft()
+  cancelInput()
   b.push(project)
   project = db.projects[db.slot] = a.pop()
   level = Math.min(level, project.levels.length - 1)
@@ -1529,7 +1530,7 @@ function refresh() {
   ui()
 }
 function choose(c, k = groups[c][0] || c) {
-  clearRoomDraft()
+  cancelInput()
   pageIndex = Math.floor(Math.max(0, groups[c].indexOf(k)) / 7)
   cat = c
   tool = k
@@ -1537,6 +1538,37 @@ function choose(c, k = groups[c][0] || c) {
   ghost.clear()
   dirty = true
   ui()
+}
+const builderShortcuts = {
+  KeyV: ['Select', 'Select'],
+  KeyX: ['Erase', 'Erase'],
+  KeyG: ['Build', 'Dig'],
+  KeyT: ['Build', 'Room'],
+  KeyW: ['Build', 'Wall'],
+  KeyF: ['Build', 'Floor'],
+}
+const shortcutFor = Object.fromEntries(Object.entries(builderShortcuts).map(([code, [, tool]]) => [tool, code.slice(3)]))
+function shortcutHint(b, key) {
+  if (key) {
+    b.title += ' (' + key + ')'
+    b.setAttribute('aria-keyshortcuts', key)
+  }
+  return b
+}
+const eraseHelp = 'Click an object to remove it · Shift + drag to erase an area'
+function beginMove(o) {
+  if (!o || edge(o) || o.k === 'Spawn') return false
+  cancelInput()
+  cat = 'Select'
+  tool = 'Move'
+  moving = sel = o
+  rot = o.r || 0
+  ui()
+  return true
+}
+function moveTool() {
+  if (moving) return
+  if (!beginMove(sel)) choose('Select', 'Move')
 }
 function ui() {
   meterBar()
@@ -1628,14 +1660,14 @@ function ui() {
   }
   e = clear('aside')
   Object.keys(groups).forEach((c, i) =>
-    button(
+    shortcutHint(button(
       e,
       c,
       [MousePointer2, Hammer, Sofa, Leaf, Lightbulb, Settings2, Eraser][i],
       () => (c === 'Systems' ? systems() : choose(c)),
       c,
       cat == c,
-    ),
+    ), shortcutFor[c]),
   )
   e = clear('nav')
   for (let list of [
@@ -1725,7 +1757,7 @@ function ui() {
     visible = visible.slice(pageIndex * 7, pageIndex * 7 + 7)
   }
   for (let k of visible)
-    button(e, k, null, () => choose(cat, k), '<img src="' + thumbs[k] + '">' + k, k === tool)
+    shortcutHint(button(e, k, null, () => choose(cat, k), '<img src="' + thumbs[k] + '">' + k, k === tool), shortcutFor[k])
   e.scrollLeft = scrollX
   const active = e.querySelector('.active')
   if (
@@ -1734,6 +1766,8 @@ function ui() {
   )
     e.scrollLeft = active.offsetLeft - e.clientWidth / 2 + active.offsetWidth / 2
   e = clear('#edit')
+  if (cat === 'Select' && !sel && !surface)
+    shortcutHint(button(e, 'Move tool', Move, moveTool, touchUI() ? 'Move' : 'Move · M', tool === 'Move'), 'M')
   if (roomDraft && tool === 'Room' && !surface) {
     const label = document.createElement('span')
     label.dataset.roomDraft = ''
@@ -1887,12 +1921,8 @@ function ui() {
     if (!edge(sel)) e.append(sel.k)
     if (sel.k !== 'Spawn') {
       if (!edge(sel)) {
-        button(e, 'Move', Move, () => {
-          moving = sel
-          rot = sel.r
-          ui()
-        })
-        button(e, 'Rotate', RotateCw, rotate)
+        shortcutHint(button(e, 'Move', Move, () => beginMove(sel)), 'M')
+        shortcutHint(button(e, 'Rotate', RotateCw, rotate), 'R')
       }
       let color = document.createElement('input')
       color.type = 'color'
@@ -1911,7 +1941,7 @@ function ui() {
     }
     button(e, 'Delete', Trash2, () => remove(sel))
   } else if ((dims[tool] && !['Wall', 'Window', 'Door'].includes(tool)) || tool == 'Rug')
-    button(e, 'Rotate', RotateCw, rotate, 'Rotate · R')
+    shortcutHint(button(e, 'Rotate', RotateCw, rotate, 'Rotate · R'), 'R')
   $('#hint').textContent = moving
     ? 'Click a new position · Esc cancels'
     : {
@@ -1921,8 +1951,9 @@ function ui() {
         Door: 'Click a wall · Choose Single or Double',
         Window: 'Click a wall · Choose width, frame and glass',
         Floor: 'Drag to paint the floor',
-        Select: 'Select an object to edit it',
-        Erase: 'Click an object to remove it',
+        Select: 'Select an object to edit it · M to move',
+        Move: 'Click an object to move it',
+        Erase: touchUI() ? 'Tap an object to remove it' : eraseHelp,
         Spawn: 'Click a clear spot in your starting room',
       }[tool] || 'Click to place · R to rotate'
 
@@ -1931,7 +1962,7 @@ function ui() {
   if (!sel && wallMounted({ k: tool })) $('#hint').textContent = 'Click a solid wall to mount · Snaps automatically'
   if (!surface && !count(L) && tool !== 'Dig')
     $('#hint').textContent = 'Choose Build → Dig to clear space first'
-  if (sel && !moving && flowState.status.has(sel))
+  if (sel && !moving && tool !== 'Move' && flowState.status.has(sel))
     $('#hint').textContent = sel.k + ' · ' + flowState.status.get(sel)
   if (touchUI()) {
     const hint = $('#hint')
@@ -1947,7 +1978,7 @@ function ui() {
   if (surface) $('#hint').textContent = 'Customize the entrance or select B1 to build underground'
 }
 function setFloor(i) {
-  clearRoomDraft()
+  cancelInput()
   surface = i < 0
   level = Math.max(i, 0)
   sel = moving = null
@@ -2170,6 +2201,21 @@ function remove(o) {
   sel = moving = null
   refresh()
 }
+function areaErasePlan(p) {
+  return erasePlan(L, origin, p, project.spawn?.level === level ? project.spawn : null)
+}
+function eraseArea(p) {
+  const plan = areaErasePlan(p)
+  if (!plan.items.length && !plan.paint.length && !plan.spawn) return say('Nothing to erase here')
+  record()
+  const items = new Set(plan.items)
+  L.items = L.items.filter(o => !items.has(o))
+  for (const key of plan.paint) delete L.paint[key]
+  if (plan.spawn) project.spawn = null
+  sel = moving = null
+  refresh()
+  say('Area erased · Undo to restore')
+}
 function rotate() {
   if (sel && !edge(sel) && sel.k != 'Spawn' && !moving) {
     const next = fitRotation(L, sel)
@@ -2225,8 +2271,8 @@ function place(p, plan = null) {
   }
   let o = hit(),
     placed
-  if (!count(L) && tool !== 'Select' && tool !== 'Erase') return say('Use Dig to clear the soil first')
-  if (moving || !['Room', 'Wall', 'Floor', 'Select', 'Erase', 'Door', 'Window', 'Spawn'].includes(tool)) {
+  if (!count(L) && !['Select', 'Move', 'Erase'].includes(tool)) return say('Use Dig to clear the soil first')
+  if (moving || !['Room', 'Wall', 'Floor', 'Select', 'Move', 'Erase', 'Door', 'Window', 'Spawn'].includes(tool)) {
     let item = { ...(moving || { k: tool }), x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4, r: rot }
     if (wallMounted(item)) {
       item = snapMounted(L, item, p, o, moving)
@@ -2243,6 +2289,9 @@ function place(p, plan = null) {
       L.items.push(item)
       placed = item
     }
+  } else if (tool === 'Move') {
+    if (!beginMove(o)) say('Choose a movable object')
+    return
   } else if (tool == 'Select') {
     sel = o
     ui()
@@ -2285,6 +2334,27 @@ const preview = new T.MeshBasicMaterial({
 const invalidRoomPreview = new T.MeshBasicMaterial({
   color: 0xd86455, transparent: true, opacity: 0.46, depthWrite: false,
 })
+const erasePreview = new T.MeshBasicMaterial({
+  color: 0xd86455, transparent: true, opacity: 0.3, depthWrite: false, depthTest: false,
+})
+function drawEraseArea(p) {
+  const plan = areaErasePlan(p)
+  ghost.clear()
+  const { x, z, u, v } = plan
+  const overlay = mesh(ghost, erasePreview, (x + u) / 2, 0.08, (z + v) / 2, u - x, 0.04, v - z)
+  overlay.renderOrder = 20
+  // Also mark whole objects whose footprint intersects the rectangle, including
+  // fixtures whose supporting wall is selected.
+  for (const o of plan.items) {
+    const [w, d] = size(o)
+    mesh(ghost, erasePreview, o.x, 0.13, o.z, w, 0.06, d).renderOrder = 21
+  }
+  if (plan.spawn)
+    mesh(ghost, erasePreview, project.spawn.x, 0.13, project.spawn.z, 0.5, 0.06, 0.5).renderOrder = 21
+  $('#hint').textContent = roomDimensions(plan) + ' · ' + (plan.items.length + Number(plan.spawn)) +
+    ' objects · ' + plan.paint.length + ' floor tiles · Release to erase · Esc cancels'
+  dirty = true
+}
 const roomHandle = new T.MeshBasicMaterial({ color: 0xefffea, depthTest: false })
 function roomDimensions(p) {
   return (p.u - p.x) + ' × ' + (p.v - p.z) + ' m'
@@ -2344,6 +2414,7 @@ function neutral() {
   stick.firstElementChild.style.transform = ''
 }
 function cancelInput(preserveRoom = false) {
+  if (drag === 'erase-area') $('#hint').textContent = eraseHelp
   if (preserveRoom) {
     roomResizing = false
     drawRoomDraft(roomDraft)
@@ -2429,8 +2500,11 @@ canvas.onpointerdown = (e) => {
   origin = point(e)
   drag = e.button !== 0 || keys.Space ? 'pan' : 'draw'
   if (Math.abs(origin.x) > bounds(L).half + 0.06 || origin.z < -5.06 || origin.z > bounds(L).end + 0.06)
-    drag = hit() && ['Select', 'Erase', 'Door', 'Window'].includes(tool) ? 'draw' : 'pan'
-  if (touch && tool === 'Room' && drag === 'draw' && !surface) {
+    drag = hit() && ['Select', 'Move', 'Erase', 'Door', 'Window'].includes(tool) ? 'draw' : 'pan'
+  if (!touch && tool === 'Erase' && e.shiftKey && e.button === 0 && drag === 'draw' && !surface) {
+    drag = 'erase-area'
+    drawEraseArea(origin)
+  } else if (touch && tool === 'Room' && drag === 'draw' && !surface) {
     drag = 'room'
     roomResizing = !!roomDraft
     const p = origin
@@ -2464,6 +2538,10 @@ canvas.onpointermove = (e) => {
   }
   if (surface && drag !== 'pan') return
   let p = point(e)
+  if (drag === 'erase-area') {
+    drawEraseArea(p)
+    return
+  }
   if (drag === 'room') {
     drawRoomDraft(touchRoomPlan(L, origin, p, roomResizing))
     return
@@ -2481,7 +2559,7 @@ canvas.onpointermove = (e) => {
     if (tool == 'Wall') {
       for (let a of arr) mesh(ghost, preview, a.x, 0.1, a.z, ...[size(a)[0], 0.2, size(a)[1]])
     } else mesh(ghost, preview, (x + u) / 2, tool === 'Dig' ? 0.27 : 0.03, (z + v) / 2, u - x, 0.04, v - z)
-  } else if (moving || !['Select', 'Erase', 'Door', 'Window'].includes(tool)) {
+  } else if (moving || !['Select', 'Move', 'Erase', 'Door', 'Window'].includes(tool)) {
     let item = { ...(moving || { k: tool }), r: rot, x: Math.round(p.x * 4) / 4, z: Math.round(p.z * 4) / 4 }
     if (wallMounted(item)) {
       item = snapMounted(L, item, p, hit(), moving)
@@ -2505,8 +2583,10 @@ function finishPointer(e, cancel = false) {
     }
   }
   const roomGesture = drag === 'room'
-  if (!cancel && !dlg.open && !atTitle) {
-    if (roomGesture) roomDraft = touchRoomPlan(L, origin, point(e), roomResizing)
+  const eraseGesture = drag === 'erase-area'
+  if (!cancel && !dlg.open && !atTitle && !paused) {
+    if (eraseGesture && tool === 'Erase' && !surface) eraseArea(point(e))
+    else if (roomGesture) roomDraft = touchRoomPlan(L, origin, point(e), roomResizing)
     else if (drag === 'draw') {
       clearRoomDraft()
       place(point(e))
@@ -2519,13 +2599,13 @@ function finishPointer(e, cancel = false) {
   if (roomGesture || roomDraft) {
     drawRoomDraft(roomDraft)
     ui()
-  }
+  } else if (eraseGesture) ui()
   dirty = true
 }
 canvas.onpointerup = (e) => finishPointer(e)
 canvas.onpointercancel = (e) => finishPointer(e, true)
 canvas.onlostpointercapture = (e) => {
-  if (fingers.has(e.pointerId) || look?.pointerId === e.pointerId) finishPointer(e, true)
+  if (fingers.has(e.pointerId) || look?.pointerId === e.pointerId || drag === 'erase-area') finishPointer(e, true)
 }
 canvas.onpointerleave = () => {
   ghost.clear()
@@ -2758,13 +2838,23 @@ window.onkeydown = (e) => {
   } else {
     if (e.code == 'Escape') {
       e.preventDefault()
-      if (roomDraft || drag === 'room') {
+      if (roomDraft || drag === 'room' || drag === 'erase-area') {
         cancelInput()
         ui()
       } else if (moving || drag) {
         origin = drag = null
         choose('Select')
       } else gameMenu()
+    }
+    if (!surface && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName) && !e.target?.isContentEditable) {
+      if (e.code === 'KeyM') {
+        e.preventDefault()
+        moveTool()
+      } else if (Object.hasOwn(builderShortcuts, e.code)) {
+        e.preventDefault()
+        choose(...builderShortcuts[e.code])
+      }
     }
     if (e.code == 'KeyR') rotate()
     if (e.code == 'KeyQ') target -= Math.PI / 2
@@ -2938,7 +3028,7 @@ function advance(time) {
   }
   if (!walking) {
     if (changed || old.floors[level].quality !== r.floors[level].quality) meterBar()
-    if (sel && flowState.status.has(sel) && !moving)
+    if (sel && tool !== 'Move' && flowState.status.has(sel) && !moving)
       $('#hint').textContent = sel.k + ' · ' + flowState.status.get(sel)
   }
   if (dlg.open) {
