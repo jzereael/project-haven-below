@@ -1556,11 +1556,13 @@ function shortcutHint(b, key) {
   return b
 }
 const eraseHelp = 'Click an object to remove it · Shift + drag to erase an area'
-function beginMove(o) {
+function beginMove(o, persistent = true) {
   if (!o || edge(o) || o.k === 'Spawn') return false
   cancelInput()
-  cat = 'Select'
-  tool = 'Move'
+  if (persistent) {
+    cat = 'Select'
+    tool = 'Move'
+  }
   moving = sel = o
   rot = o.r || 0
   ui()
@@ -1921,7 +1923,7 @@ function ui() {
     if (!edge(sel)) e.append(sel.k)
     if (sel.k !== 'Spawn') {
       if (!edge(sel)) {
-        shortcutHint(button(e, 'Move', Move, () => beginMove(sel)), 'M')
+        shortcutHint(button(e, 'Move', Move, () => beginMove(sel, tool === 'Move')), 'M')
         shortcutHint(button(e, 'Rotate', RotateCw, rotate), 'R')
       }
       let color = document.createElement('input')
@@ -2499,7 +2501,7 @@ canvas.onpointerdown = (e) => {
   }
   origin = point(e)
   drag = e.button !== 0 || keys.Space ? 'pan' : 'draw'
-  if (Math.abs(origin.x) > bounds(L).half + 0.06 || origin.z < -5.06 || origin.z > bounds(L).end + 0.06)
+  if (drag === 'draw' && (Math.abs(origin.x) > bounds(L).half + 0.06 || origin.z < -5.06 || origin.z > bounds(L).end + 0.06))
     drag = hit() && ['Select', 'Move', 'Erase', 'Door', 'Window'].includes(tool) ? 'draw' : 'pan'
   if (!touch && tool === 'Erase' && e.shiftKey && e.button === 0 && drag === 'draw' && !surface) {
     drag = 'erase-area'
