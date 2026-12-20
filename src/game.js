@@ -2234,6 +2234,9 @@ function point(e) {
   return ray.ray.intersectPlane(new T.Plane(new V(0, 1, 0), tool === 'Dig' ? -0.22 : 0), new V())
 }
 function hit() {
+  // Undo and other edits rebuild meshes synchronously. Picking may occur before
+  // the next rendered frame, so ensure new positions and wall scales are current.
+  world.updateMatrixWorld(true)
   return ray.intersectObjects(world.children, true).find((h) => h.object.parent.userData.item)?.object.parent
     .userData.item
 }
