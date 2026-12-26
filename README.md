@@ -2,6 +2,22 @@
 
 Haven Below is a Three.js shelter builder. Dig out a basement, lay out rooms and utilities, furnish them, then walk through the same shelter at eye level. The game runs in the browser and saves to that browser.
 
+## Play 0.9.0
+
+Choose **New Game**, select a mode and press **Start Game**. Existing saves and the default Sandbox keep free construction. **Furnish → Rooms** opens room filters and search. Pick an item, then place it with the usual builder controls.
+
+- **Survival** lasts seven days. Prepare extra food for days 3, 5 and 7. Protect the gate on attack nights.
+- **Siege** lasts five nights. Reinforce early and save traps for the biggest waves. A closed B1 entry door provides two defense.
+- Start in a dormitory for three beds or a lounge for a pool table. The lounge has only two sleeping places. Add another bed to avoid a morale penalty.
+
+Tap the **Day** button to assign Mira, Sol and Ren. The market improves foraging, the rail yard improves salvage and the ridge protects the gate. Food and scrap arrive when you end the day. You can trade once per day. Buy armor, repairs and single-use traps with current scrap. Gate and morale must both stay above zero. Use darts or billiards in Explore for a daily morale boost. Jobs set the figures' stations when the bunker redraws.
+
+Campaign time is turn-based. Attacks resolve from the forecast when you press **End day**. Utilities still run on their own clock when the crew panel is closed. Building remains free. Construction undo cannot reverse purchases or a completed day. Make a named save before committing to a risky plan.
+
+The optional project field `run` travels with existing version 2 checkpoints. Legacy saves require no conversion. Keep a separate named checkpoint before opening a campaign with an older build. Use 0.9.0 or later to resume campaign decisions.
+
+## Migration history
+
 **Migration build 0.8.0-migration.1** preserves the game from the eighth hosted version. This release number tracks packaging. It introduces no gameplay changes. [Development status](DEVELOPMENT_STATUS.md) separates local validation, private hosting and GitHub rollout.
 
 [Play the private build](https://haven-below-jz26.amusingboat8.chatgpt.site) · [Builds and test reports](https://github.com/jzereael/project-haven-below/actions/workflows/release.yml) · [Original working game](https://github.com/jzereael/project-haven-below/tree/df7832d4bea90d7df1de5c27122a4958f523af11)

@@ -1,3 +1,6 @@
+import './operations.css'
+import { shelter, colors, takeBreak } from './campaign.js'
+import { modeSelector, operations, browse } from './operations.js'
 import { stickVector, pair, twist } from './touch.js'
 import { readGame, uniqueName, checkpoint, addGame, removeSave } from './saves.js'
 import {
@@ -123,6 +126,10 @@ import {
 const canvas = $('canvas'),
   dlg = $('dialog'),
   button = makeButtonFactory(tone)
+canvas.addEventListener('webglcontextcreationerror', () => {
+  dlg.innerHTML = '<h2>3D graphics unavailable</h2><p>Haven Below needs WebGL 2. Open the game in a browser with hardware acceleration enabled, then reload. Your saved shelters have not been changed.</p>'
+  if (!dlg.open) dlg.showModal()
+})
 const R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true }),
   scene = new T.Scene(),
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.05, 120),
@@ -1231,7 +1238,7 @@ function helpMenu(back) {
   menuPage('How to play', back)
   dlg.insertAdjacentHTML(
     'beforeend',
-    '<p><b>Build</b> · Drag Dig from the gold markers, then place rooms and furnishings. Dig both gold tiles and choose Wall → Fit entrance for a door and wall. Choose the wall material to add concrete or reinforcement. Use the options above Door or Window to change width, frame and glazing. Dig 12 m² to unlock another basement. On touchscreens, pinch to zoom, slide two fingers to pan or twist to rotate. Tap View for camera controls. On desktop use M to move, V to select, X to erase, G to dig, T for Room, W for Wall, F for Floor and R to rotate. With Erase active, Shift + drag removes an entire area. Right-drag pans and scroll zooms.</p><p><b>Systems</b> · Place a generator, pump and ventilator. Every floor connects automatically. Add batteries and cisterns to buffer shortages. Tap Systems to inspect demand or disconnect a floor.</p><p><b>Explore</b> · Walk with WASD, look with the mouse, interact with E and return with B. On touchscreens, use the left stick to walk and swipe to look. Tap Jump or Interact.</p><p><b>Menu</b> · Press Esc or tap the menu icon. Ctrl / ⌘ + S opens Save Game. Your saves stay in this browser.</p>',
+    '<p><b>Campaigns</b> · Choose Survival or Siege under New Game. Tap Day to assign crew and plan defenses. Select Build to return to your shelter. Furnish → Rooms lets you browse items or search. End day commits your decisions and clears construction undo history.</p><p><b>Build</b> · Drag Dig from the gold markers, then place rooms and furnishings. Dig both gold tiles and choose Wall → Fit entrance for a door and wall. Choose the wall material to add concrete or reinforcement. Use the options above Door or Window to change width, frame and glazing. Dig 12 m² to unlock another basement. On touchscreens, pinch to zoom, slide two fingers to pan or twist to rotate. Tap View for camera controls. On desktop use M to move, V to select, X to erase, G to dig, T for Room, W for Wall, F for Floor and R to rotate. With Erase active, Shift + drag removes an entire area. Right-drag pans and scroll zooms.</p><p><b>Systems</b> · Place a generator, pump and ventilator. Every floor connects automatically. Add batteries and cisterns to buffer shortages. Tap Systems to inspect demand or disconnect a floor.</p><p><b>Explore</b> · Walk with WASD, look with the mouse, interact with E and return with B. On touchscreens, use the left stick to walk and swipe to look. Tap Jump or Interact.</p><p><b>Menu</b> · Press Esc or tap the menu icon. Ctrl / ⌘ + S opens Save Game. Your saves stay in this browser.</p>',
   )
   menuItem('Back', ArrowLeft, back)
 }
@@ -1272,10 +1279,14 @@ function newGame() {
     'Start Game',
     (name) => {
       if (!atTitle) capture()
-      if (commit(() => addGame(db, blank(), name))) launch(db.slot)
+      if (commit(() => addGame(db, shelter(choice.mode, choice.layout), name))) {
+        launch(db.slot)
+        if (project.run) openCrew()
+      }
     },
     rootMenu,
   )
+  const choice = modeSelector(dlg, button)
 }
 function describe(p) {
   const size = p.levels.reduce((n, l) => n + count(l), 0)
@@ -1391,7 +1402,9 @@ function rewind(a, b) {
   if (!a.length) return
   cancelInput()
   b.push(project)
+  const run = project.run
   project = db.projects[db.slot] = a.pop()
+  if (run) project.run = run
   level = Math.min(level, project.levels.length - 1)
   sel = moving = null
   refresh()
@@ -1506,6 +1519,30 @@ function rebuild() {
     world.add(g)
     for (let child of g.children) if (child.isPointLight) lamps.push(child)
   }
+  if (project.run && level === 0) {
+    const occupied = []
+    project.run.jobs.forEach((job,i)=>{
+      const person = new T.Group()
+      const x = {Guard:0,Rest:-3,Forage:0,Salvage:-3}[job]
+      const z = {Guard:-4,Rest:1,Forage:-1,Salvage:-2}[job]
+      for(let dz=0;dz<10;dz++) for(let dx=0;dx<12;dx++){
+        const a=((x+6+dx)%12)-5.5,b=((z+5+dz)%10)-4.5
+        if(!traversable(L,a,b,{project,level:0,flight:null,surface:false}) || occupied.some(o=>o.x===a && o.z===b)) continue
+        person.position.set(a,0,b)
+        occupied.push(person.position)
+        for(const side of [-1,1]){
+          mesh(person,steel,side*.12,.29,0,.18,.58,.23)
+          mesh(person,colors[i],side*.28,.85,0,.14,.52,.2)
+        }
+        mesh(person,colors[i],0,.88,0,.46,.68,.32)
+        mesh(person,['#b67552','#e6ae81','#905739'][i],0,1.39,0,.38,.42,.36)
+        mesh(person,steel,0,1.61,0,.41,.14,.4)
+        mesh(person,ivory,0,1.03,.17,.25,.065,.02)
+        world.add(person)
+        return
+      }
+    })
+  }
   nearbyLights()
   if (project.spawn?.level === level) world.add(model(project.spawn))
   terrainView()
@@ -1572,6 +1609,21 @@ function moveTool() {
   if (moving) return
   if (!beginMove(sel)) choose('Select', 'Move')
 }
+function panel(title) {
+  popup(title,'')
+  dlg.scrollTop = 0
+  button(dlg, 'Return to builder', null, () => dlg.close(), title + '<span>Build ×</span>').className = 'return'
+}
+function openCrew() {
+  panel('Crew')
+  const online = {}
+  for(const [o,state] of flowState.status) if(state==='Online') online[o.k]=true
+  operations({dlg,button,p:project,online,save:()=>{rebuild();save()},refresh:()=>{
+    past=[]
+    future=[]
+    refresh()
+  },restart:newGame})
+}
 function ui() {
   meterBar()
   let e = clear('#logo')
@@ -1623,6 +1675,7 @@ function ui() {
       'View',
     )
   else button(p, 'Settings', Settings, settings)
+  if(project.run) button(e,'Crew',null,openCrew,project.run.result?'Report':'Day '+project.run.day,true,'crew')
   button(e, 'Explore', Footprints, enter, 'Explore').className = 'primary'
   e = clear('#level')
   button(e, 'Up a floor', ChevronUp, () => change(-1)).disabled = surface
@@ -1734,6 +1787,10 @@ function ui() {
   let scrollX = $('footer').scrollLeft
   e = clear('footer')
   e.hidden = !groups[cat].length
+  if (cat === 'Furnish') button(e,'Browse by room',Layers,()=>{
+    panel('Furnish by room')
+    browse(dlg,button,groups,thumbs,choose)
+  },'Rooms')
   let visible = groups[cat]
   if (cat === 'Systems') {
     visible = Object.values(catalog).find((k) => k.includes(tool)) || catalog.Power
@@ -2151,7 +2208,7 @@ function magnify(f) {
 function popup(title, body, preserveRoom = false) {
   cancelInput(preserveRoom)
   menuBack = null
-  dlg.classList.remove('design', 'systems', 'menuPage', 'splash')
+  dlg.classList.remove('ops', 'design', 'systems', 'menuPage', 'splash')
   dlg.innerHTML = '<h2>' + title + '</h2><p>' + body + '</p>'
   if (!dlg.open) dlg.showModal()
 }
@@ -2805,7 +2862,11 @@ const descriptions = {
 }
 function interact() {
   if (!focus) return
-  if (focus.k === 'Lift') liftMenu()
+  if (project.run && !project.run.result && ['Billiards Table', 'Dart Board'].includes(focus.k)) {
+    const gain = takeBreak(project.run)
+    if (gain) save()
+    say(gain ? 'Crew break · +' + gain + ' morale' : 'Crew rested · Come back tomorrow')
+  } else if (focus.k === 'Lift') liftMenu()
   else if (focus.k === 'Exit') travel(-1, true)
   else if (focus.k === 'Entry') travel(surface ? 0 : -1)
   else if (focus.k === 'Piano') {
